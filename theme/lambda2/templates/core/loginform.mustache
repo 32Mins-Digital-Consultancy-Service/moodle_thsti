@@ -1,0 +1,203 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template theme_lambda2/core/loginform
+
+    BRIC-THSTI override of core/loginform (same context as core; see lib/templates/loginform.mustache).
+    Logo, "Welcome Learner!", username/password with icons and a show/hide toggle,
+    Forgot Password, yellow Log in button, OAuth2 providers ("Sign in with Gmail"), Sign Up link.
+
+    Example context (json):
+    {
+        "canloginbyemail": false,
+        "cansignup": true,
+        "showloginform": true,
+        "error": "",
+        "info": "",
+        "forgotpasswordurl": "http://localhost/login/forgot_password.php",
+        "hasidentityproviders": false,
+        "identityproviders": [],
+        "loginurl": "http://localhost/login/index.php",
+        "signupurl": "http://localhost/login/signup.php",
+        "sitename": "BRIC-THSTI",
+        "logintoken": "randomstring",
+        "maintenance": ""
+    }
+}}
+<style>
+    .thsti-loginform { color: #111827; }
+    .thsti-loginform, .thsti-loginform * { font-family: 'Manrope', 'Segoe UI', Tahoma, sans-serif !important; }
+    .thsti-loginform .tl-logo { display: flex; align-items: center; gap: 6px; margin-bottom: 52px; }
+    .thsti-loginform .tl-logo img { height: 34px; width: auto; }
+    .thsti-loginform .tl-heading { font-size: 1.6rem; font-weight: 700; color: #111827; margin: 0 0 32px; letter-spacing: -0.3px; }
+    .thsti-loginform .tl-label { display: block; font-size: 0.8rem; font-weight: 600; color: #111827; margin-bottom: 6px; }
+    .thsti-loginform .tl-field { position: relative; margin-bottom: 14px; }
+    .thsti-loginform .tl-field > svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #4B5563; pointer-events: none; }
+    .thsti-loginform .tl-input {
+        width: 100%; height: 42px; padding: 0 44px 0 42px; border: 1px solid #D1D5DB; border-radius: 6px;
+        font-size: 0.92rem; color: #111827; background: #fff; font-family: inherit; outline: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .thsti-loginform .tl-input::placeholder { color: #6B7280; }
+    .thsti-loginform .tl-input:focus { border-color: #102A5C; box-shadow: 0 0 0 3px rgba(16, 42, 92, 0.12); }
+    .thsti-loginform .tl-eye {
+        position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: 0;
+        padding: 6px; color: #4B5563; cursor: pointer; display: flex; line-height: 0;
+    }
+    .thsti-loginform .tl-eye .tl-eye-open { display: none; }
+    .thsti-loginform .tl-eye.is-visible .tl-eye-open { display: block; }
+    .thsti-loginform .tl-eye.is-visible .tl-eye-closed { display: none; }
+    .thsti-loginform .tl-forgot { text-align: right; margin: -6px 0 36px; }
+    .thsti-loginform .tl-forgot a { color: #102A5C; font-size: 0.85rem; font-weight: 500; text-decoration: none; }
+    .thsti-loginform .tl-forgot a:hover { text-decoration: underline; }
+    .thsti-loginform .tl-btn-primary {
+        width: 100%; height: 48px; border: 0; border-radius: 6px; background: #FFC72C; color: #111827;
+        font-weight: 600; font-size: 0.95rem; cursor: pointer; font-family: inherit; transition: background 0.2s ease;
+    }
+    .thsti-loginform .tl-btn-primary:hover { background: #F2B807; }
+    .thsti-loginform .tl-or { text-align: center; font-size: 0.75rem; font-weight: 700; margin: 12px 0 10px; }
+    .thsti-loginform .tl-btn-idp {
+        display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 46px;
+        border: 1px solid #111827; border-radius: 6px; color: #111827; font-size: 0.88rem; font-weight: 500;
+        text-decoration: none; background: #fff; margin-bottom: 10px; transition: background 0.2s ease;
+    }
+    .thsti-loginform .tl-btn-idp:hover { background: #F5F6F8; color: #111827; text-decoration: none; }
+    .thsti-loginform .tl-btn-idp img { width: 20px; height: 20px; }
+    .thsti-loginform .tl-signup { text-align: center; font-size: 0.8rem; font-weight: 600; margin-top: 30px; }
+    .thsti-loginform .tl-signup a { color: #102A5C; font-weight: 700; text-decoration: underline; margin-left: 4px; }
+    .thsti-loginform .tl-guest { text-align: center; margin-top: 12px; }
+    .thsti-loginform .tl-guest button { background: none; border: 0; color: #102A5C; font-size: 0.8rem; text-decoration: underline; cursor: pointer; font-family: inherit; }
+    .thsti-loginform .alert { font-size: 0.85rem; border-radius: 6px; margin-bottom: 18px; }
+    .thsti-loginform .tl-instructions { font-size: 0.8rem; color: #6B7280; margin-top: 18px; }
+</style>
+
+<div class="loginform thsti-loginform">
+    <div class="tl-logo">
+        <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/bric.png" alt="BRIC">
+        <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/thsti.jpg" alt="THSTI">
+    </div>
+    <h1 class="tl-heading">Welcome Learner!</h1>
+    <span class="visually-hidden">{{#str}} loginto, core, {{sitename}} {{/str}}</span>
+
+    {{#maintenance}}
+        <div class="alert alert-danger login-maintenance">{{{maintenance}}}</div>
+    {{/maintenance}}
+    {{#error}}
+        <div class="alert alert-danger" id="loginerrormessage" role="alert">{{error}}</div>
+    {{/error}}
+    {{#info}}
+        <div class="alert alert-info" id="logininfomessage" role="status">{{info}}</div>
+    {{/info}}
+
+    {{#showloginform}}
+        <form class="login-form" action="{{loginurl}}" method="post" id="login">
+            <input id="anchor" type="hidden" name="anchor" value="">
+            <script>document.getElementById('anchor').value = location.hash;</script>
+            <input type="hidden" name="logintoken" value="{{logintoken}}">
+
+            <label for="username" class="tl-label">{{^canloginbyemail}}{{#str}} username {{/str}}{{/canloginbyemail}}{{#canloginbyemail}}{{#str}} usernameemail {{/str}}{{/canloginbyemail}}</label>
+            <div class="tl-field">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                <input type="text" name="username" id="username" class="tl-input" value="{{username}}" {{!
+                    !}}placeholder="{{^canloginbyemail}}{{#cleanstr}}username{{/cleanstr}}{{/canloginbyemail}}{{#canloginbyemail}}{{#cleanstr}}usernameemail{{/cleanstr}}{{/canloginbyemail}}" {{!
+                    !}}autocomplete="username">
+            </div>
+
+            <label for="password" class="tl-label">{{#str}} password {{/str}}</label>
+            <div class="tl-field">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/><line x1="12" y1="14.5" x2="12" y2="16.5"/></svg>
+                <input type="password" name="password" id="password" value="" class="tl-input" {{!
+                    !}}placeholder="{{#cleanstr}}password{{/cleanstr}}" autocomplete="current-password">
+                <button type="button" class="tl-eye" id="tlTogglePassword" aria-label="Show password" aria-pressed="false">
+                    <svg class="tl-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    <svg class="tl-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+            </div>
+
+            <div class="tl-forgot"><a href="{{forgotpasswordurl}}">Forgot Password?</a></div>
+
+            {{#recaptcha}}
+                <div class="login-form-recaptcha mb-3">{{{recaptcha}}}</div>
+            {{/recaptcha}}
+
+            <button class="tl-btn-primary" type="submit" id="loginbtn">{{#str}}login{{/str}}</button>
+        </form>
+    {{/showloginform}}
+
+    {{#hasidentityproviders}}
+        {{#showloginform}}<div class="tl-or">OR</div>{{/showloginform}}
+        <div class="login-identityproviders">
+            {{#identityproviders}}
+                <a class="tl-btn-idp" href="{{url}}">
+                    {{#iconurl}}<img src="{{iconurl}}" alt="">{{/iconurl}}
+                    Sign in with {{name}}
+                </a>
+            {{/identityproviders}}
+        </div>
+    {{/hasidentityproviders}}
+
+    {{#cansignup}}
+        <div class="tl-signup">Don't have an account? <a href="{{signupurl}}">Sign Up</a> &rsaquo;</div>
+    {{/cansignup}}
+
+    {{#canloginasguest}}
+        <form action="{{loginurl}}" method="post" id="guestlogin" class="tl-guest">
+            <input type="hidden" name="logintoken" value="{{logintoken}}">
+            <input type="hidden" name="username" value="guest" />
+            <input type="hidden" name="password" value="guest" />
+            <button type="submit" id="loginguestbtn">{{#str}}loginguest{{/str}}</button>
+        </form>
+    {{/canloginasguest}}
+
+    {{#hasinstructions}}
+        <div class="tl-instructions">{{{instructions}}}</div>
+    {{/hasinstructions}}
+</div>
+{{#js}}
+    {{^error}}
+        {{#autofocusform}}
+            (function() {
+                const u = document.getElementById('username');
+                const p = document.getElementById('password');
+                if (u && u.value.length == 0) {
+                    u.focus();
+                } else if (p) {
+                    p.focus();
+                }
+            })();
+        {{/autofocusform}}
+    {{/error}}
+    (function() {
+        const btn = document.getElementById('tlTogglePassword');
+        const pw = document.getElementById('password');
+        if (btn && pw) {
+            btn.addEventListener('click', function() {
+                const show = pw.type === 'password';
+                pw.type = show ? 'text' : 'password';
+                btn.classList.toggle('is-visible', show);
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            });
+        }
+    })();
+    require(['core_form/submit'], function(Submit) {
+        Submit.init("loginbtn");
+        {{#canloginasguest}}
+            Submit.init("loginguestbtn");
+        {{/canloginasguest}}
+    });
+{{/js}}

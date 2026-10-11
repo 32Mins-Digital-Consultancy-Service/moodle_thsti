@@ -6,25 +6,29 @@
 
 {{!
     @template theme_lambda2/frontpage
-    Updated for BRIC-THSTI LMS Design (Figma: THSTI - A 32Mins Project)
+    BRIC-THSTI LMS homepage (design: THSTI - A 32Mins Project, Oct 2026 revision)
     Uses image assets from /theme/lambda2/pix/assets
 }}
 
 {{>theme_lambda2/includes/head}}
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
 <style>
     :root {
-        --navy: #16294C;
-        --navy-2: #1E3A6B;
-        --navy-deep: #0E1D3D;
-        --gold: #F5A623;
-        --gold-dark: #E0951C;
-        --text-dark: #16294C;
-        --text-body: #1a1a2e;
-        --text-light: #5A6472;
-        --border-color: #E4E7EC;
-        --bg-light: #F7F8FA;
-        --footer-bg: #0E1D3D;
+        --navy: #102A5C;
+        --navy-2: #1B3A73;
+        --navy-deep: #0C1F44;
+        --gold: #FFC72C;
+        --gold-dark: #F2B807;
+        --text-dark: #111827;
+        --text-body: #1F2937;
+        --text-light: #6B7280;
+        --border-color: #E5E7EB;
+        --bg-light: #F5F6F8;
+        --footer-bg: #0F2652;
     }
 
     * {
@@ -38,10 +42,30 @@
     }
 
     body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        font-family: 'Manrope', 'Segoe UI', Tahoma, sans-serif;
         color: var(--text-body);
         line-height: 1.6;
         background: #ffffff;
+    }
+
+    /* lambda2 sets its own font and a grey page background; override inside this page */
+    body .wrapper-lambda,
+    body .wrapper-lambda * {
+        font-family: 'Manrope', 'Segoe UI', Tahoma, sans-serif !important;
+    }
+
+    body #page.drawers {
+        background: #ffffff;
+    }
+
+    body .wrapper-lambda {
+        border-top: 0;
+    }
+
+    .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 24px;
     }
 
     /* ---------- Header ---------- */
@@ -50,15 +74,21 @@
         top: 0;
         z-index: 1000;
         background: #ffffff;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        border-bottom: 1px solid transparent;
+        transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .sticky-header.scrolled {
+        box-shadow: 0 2px 12px rgba(16, 42, 92, 0.08);
+        border-color: var(--border-color);
     }
 
     .navbar-custom {
-        max-width: 1320px;
+        max-width: 1440px;
         margin: 0 auto;
         padding: 0 24px;
-        display: flex;
-        justify-content: space-between;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
         align-items: center;
         height: 72px;
     }
@@ -66,143 +96,137 @@
     .logo-section {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
         text-decoration: none;
     }
 
     .logo-section img {
-        height: 34px;
+        height: 30px;
         width: auto;
         object-fit: contain;
     }
 
-    .logo-divider {
-        width: 1px;
-        height: 28px;
-        background: var(--border-color);
-    }
-
     .nav-menu {
         display: flex;
-        gap: 34px;
+        gap: 30px;
         list-style: none;
         align-items: center;
+        justify-content: center;
     }
 
     .nav-menu a {
         text-decoration: none;
-        color: var(--navy);
+        color: var(--text-dark);
         font-weight: 500;
-        font-size: 0.95rem;
-        transition: color 0.25s ease;
-        cursor: pointer;
+        font-size: 0.9rem;
+        transition: color 0.2s ease;
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
     }
 
     .nav-menu a:hover {
-        color: var(--gold-dark);
+        color: var(--navy-2);
     }
 
     .nav-caret {
-        font-size: 0.7rem;
-        opacity: 0.7;
+        width: 12px;
+        height: 12px;
     }
 
     .nav-right {
         display: flex;
-        gap: 20px;
+        gap: 16px;
         align-items: center;
+        justify-content: flex-end;
     }
 
     .contact-link {
         text-decoration: none;
-        color: var(--navy);
+        color: var(--text-dark);
         font-weight: 500;
-        font-size: 0.95rem;
+        font-size: 0.9rem;
+        padding-right: 16px;
+        border-right: 1px solid #9CA3AF;
+        line-height: 1.1;
     }
 
     .contact-link:hover {
-        color: var(--gold-dark);
+        color: var(--navy-2);
     }
 
     .btn-login {
         background: var(--navy);
         color: #ffffff;
-        padding: 10px 22px;
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
+        padding: 9px 18px;
+        border-radius: 8px;
         font-weight: 600;
         text-decoration: none;
-        transition: all 0.25s ease;
-        font-size: 0.95rem;
+        font-size: 0.88rem;
         display: inline-flex;
         align-items: center;
         gap: 8px;
+        transition: background 0.2s ease;
     }
 
     .btn-login:hover {
         background: var(--navy-2);
         color: #fff;
+        text-decoration: none;
     }
 
     /* ---------- Hero ---------- */
     .custom-hero-banner {
-        background: #ffffff;
-        padding: 64px 20px 40px;
+        padding: 56px 20px 28px;
         text-align: center;
-        color: var(--navy);
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
     }
 
     .hero-badge {
         display: inline-block;
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        padding: 7px 18px;
-        font-size: 0.9rem;
-        color: var(--navy);
+        background: var(--bg-light);
+        border-radius: 6px;
+        padding: 6px 14px;
+        font-size: 0.82rem;
+        color: var(--text-dark);
         font-weight: 600;
-        margin-bottom: 22px;
-        background: #fff;
+        margin-bottom: 26px;
     }
 
     .hero-title {
-        font-size: 3.1rem;
-        font-weight: 700;
-        margin-bottom: 20px;
-        line-height: 1.18;
-        color: var(--navy);
+        font-size: 2.75rem;
+        font-weight: 600;
+        margin-bottom: 22px;
+        line-height: 1.2;
+        color: var(--text-dark);
+        letter-spacing: -0.5px;
     }
 
     .hero-subtitle {
-        font-size: 1.05rem;
-        margin-bottom: 34px;
-        color: var(--text-light);
+        font-size: 1rem;
+        margin-bottom: 32px;
+        color: var(--text-body);
         line-height: 1.6;
-        max-width: 560px;
+        max-width: 520px;
     }
 
     .hero-cta {
         display: flex;
-        gap: 15px;
+        gap: 16px;
         justify-content: center;
         flex-wrap: wrap;
-        margin-bottom: 20px;
+        margin-bottom: 26px;
     }
 
     .hero-cta a {
-        padding: 12px 28px;
-        font-size: 1rem;
+        padding: 10px 22px;
+        font-size: 0.9rem;
         font-weight: 600;
-        border-radius: 6px;
+        border-radius: 8px;
         text-decoration: none;
-        transition: all 0.25s ease;
+        transition: all 0.2s ease;
         display: inline-flex;
         align-items: center;
         gap: 8px;
@@ -210,53 +234,52 @@
 
     .btn-gold {
         background: var(--gold);
-        color: var(--navy);
+        color: var(--text-dark);
+        border: 1px solid var(--gold);
     }
 
     .btn-gold:hover {
         background: var(--gold-dark);
-        color: var(--navy);
-        transform: translateY(-2px);
+        border-color: var(--gold-dark);
+        color: var(--text-dark);
+        text-decoration: none;
     }
 
     .btn-outline {
         background: #ffffff;
-        color: var(--navy);
-        border: 1px solid var(--border-color);
+        color: var(--text-dark);
+        border: 1px solid var(--text-dark);
     }
 
     .btn-outline:hover {
-        border-color: var(--navy);
         background: var(--bg-light);
+        color: var(--text-dark);
+        text-decoration: none;
     }
 
     /* ---------- Partners marquee ---------- */
     .partners-section {
-        padding: 26px 0 40px;
-        background: #ffffff;
+        padding: 0 0 36px;
         text-align: center;
     }
 
     .partners-text {
-        font-size: 0.9rem;
+        font-size: 0.78rem;
         color: var(--text-light);
-        margin-bottom: 22px;
+        margin-bottom: 18px;
     }
 
     .partners-marquee {
         overflow: hidden;
-        position: relative;
         width: 100%;
-        -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-        mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
     }
 
     .partners-track {
         display: flex;
         align-items: center;
-        gap: 60px;
+        gap: 56px;
         width: max-content;
-        animation: scroll-logos 32s linear infinite;
+        animation: scroll-logos 34s linear infinite;
     }
 
     .partners-marquee:hover .partners-track {
@@ -269,7 +292,7 @@
     }
 
     .partner-logo {
-        height: 50px;
+        height: 52px;
         display: flex;
         align-items: center;
         flex: 0 0 auto;
@@ -278,26 +301,20 @@
     .partner-logo img {
         height: 100%;
         width: auto;
+        max-width: 170px;
         object-fit: contain;
-        max-width: 150px;
-        opacity: 0.85;
-        transition: opacity 0.3s ease;
-    }
-
-    .partner-logo:hover img {
-        opacity: 1;
     }
 
     /* ---------- Investment / slider banner ---------- */
     .investment-section {
         position: relative;
-        min-height: 470px;
+        min-height: 620px;
         display: flex;
         align-items: center;
-        background-color: var(--navy-2);
+        background-color: #5B6478;
         background-image: url('{{config.wwwroot}}/theme/lambda2/pix/assets/investment-bg.jpg');
         background-size: cover;
-        background-position: center;
+        background-position: center right;
         overflow: hidden;
     }
 
@@ -305,14 +322,14 @@
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, rgba(14,29,61,0.55) 0%, rgba(14,29,61,0.25) 55%, rgba(14,29,61,0.1) 100%);
+        background: rgba(70, 82, 105, 0.55);
         z-index: 1;
     }
 
     .investment-container {
-        max-width: 1320px;
+        max-width: 1440px;
         margin: 0 auto;
-        padding: 60px 24px;
+        padding: 80px 120px;
         position: relative;
         z-index: 2;
         width: 100%;
@@ -321,124 +338,119 @@
     .investment-card {
         background: var(--navy);
         color: #ffffff;
-        padding: 42px 40px;
+        padding: 44px 32px 40px;
         border-radius: 10px;
-        max-width: 430px;
-        box-shadow: 0 18px 50px rgba(0,0,0,0.35);
+        max-width: 410px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.25);
     }
 
     .investment-title {
-        font-size: 2.1rem;
-        font-weight: 700;
+        font-size: 2.3rem;
+        font-weight: 600;
         color: #ffffff;
-        margin-bottom: 18px;
-        line-height: 1.25;
+        margin-bottom: 20px;
+        line-height: 1.2;
     }
 
     .investment-description {
         font-size: 0.95rem;
-        color: rgba(255,255,255,0.82);
-        line-height: 1.8;
-        margin-bottom: 28px;
+        color: rgba(255, 255, 255, 0.92);
+        line-height: 1.6;
+        margin-bottom: 30px;
     }
 
     .btn-explore {
         background: var(--gold);
-        color: var(--navy);
-        padding: 12px 26px;
+        color: var(--text-dark);
+        padding: 9px 20px;
         text-decoration: none;
         border-radius: 6px;
         font-weight: 600;
+        font-size: 0.85rem;
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        transition: all 0.25s ease;
-        border: none;
-        cursor: pointer;
+        transition: background 0.2s ease;
     }
 
     .btn-explore:hover {
         background: var(--gold-dark);
-        color: var(--navy);
-        transform: translateY(-2px);
+        color: var(--text-dark);
+        text-decoration: none;
     }
 
     .slider-progress {
         position: absolute;
-        bottom: 26px;
-        left: 0;
-        right: 0;
+        bottom: 34px;
+        left: 120px;
+        right: 120px;
         z-index: 2;
-        display: flex;
-        gap: 10px;
-        justify-content: center;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.25);
+        border-radius: 3px;
+        overflow: hidden;
     }
 
     .slider-progress span {
-        width: 70px;
-        height: 4px;
-        border-radius: 4px;
-        background: rgba(255,255,255,0.4);
-    }
-
-    .slider-progress span.active {
+        display: block;
+        height: 100%;
+        width: 33.33%;
         background: #ffffff;
+        border-radius: 3px;
+        transition: transform 0.6s ease;
     }
 
     /* ---------- Section shared ---------- */
     .pill-badge {
         display: inline-block;
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        padding: 6px 16px;
+        background: var(--bg-light);
+        border-radius: 6px;
+        padding: 5px 12px;
         font-weight: 600;
-        font-size: 0.85rem;
-        color: var(--navy);
-        margin-bottom: 16px;
-        background: #fff;
+        font-size: 0.78rem;
+        color: var(--text-dark);
+        margin-bottom: 14px;
     }
 
     .section-title {
-        font-size: 2.4rem;
-        font-weight: 700;
+        font-size: 2.6rem;
+        font-weight: 600;
         color: var(--navy);
-        margin-bottom: 32px;
-        line-height: 1.25;
+        margin-bottom: 26px;
+        line-height: 1.2;
+        letter-spacing: -0.5px;
     }
 
     /* ---------- About ---------- */
     .about-section {
-        padding: 76px 20px;
-        background: #ffffff;
-    }
-
-    .about-container {
-        max-width: 1320px;
-        margin: 0 auto;
+        padding: 96px 0 84px;
     }
 
     .about-content {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 60px;
+        gap: 36px;
         align-items: start;
     }
 
     .about-text {
         font-size: 0.95rem;
         color: var(--text-light);
-        line-height: 1.9;
-        margin-bottom: 18px;
+        line-height: 1.75;
+        margin-bottom: 26px;
+        text-align: justify;
     }
 
     .about-video {
         position: relative;
         width: 100%;
-        padding-bottom: 62%;
+        padding-bottom: 56%;
         background: var(--navy-2);
-        border-radius: 10px;
+        border-radius: 12px;
         overflow: hidden;
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        cursor: pointer;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+        margin-top: -66px;
     }
 
     .about-video img {
@@ -447,6 +459,11 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
+        transition: transform 0.4s ease;
+    }
+
+    .about-video:hover img {
+        transform: scale(1.03);
     }
 
     .about-video .play-btn {
@@ -457,12 +474,14 @@
         width: 62px;
         height: 62px;
         border-radius: 50%;
-        background: rgba(255,255,255,0.92);
-        display: flex;
+        background: rgba(255, 255, 255, 0.92);
+        display: none;
         align-items: center;
         justify-content: center;
-        z-index: 2;
-        cursor: pointer;
+    }
+
+    .about-video.no-thumb .play-btn {
+        display: flex;
     }
 
     .about-video .play-btn::after {
@@ -475,20 +494,14 @@
 
     /* ---------- Courses ---------- */
     .courses-section {
-        padding: 40px 20px 76px;
-        background: #ffffff;
-    }
-
-    .courses-container {
-        max-width: 1320px;
-        margin: 0 auto;
+        padding: 20px 0 80px;
     }
 
     .courses-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 42px;
+        margin-bottom: 30px;
         flex-wrap: wrap;
         gap: 20px;
     }
@@ -496,27 +509,28 @@
     .courses-header-left {
         display: flex;
         align-items: center;
-        gap: 16px;
+        gap: 18px;
         flex-wrap: wrap;
     }
 
     .courses-header-left .section-title {
         margin-bottom: 0;
+        font-size: 2.3rem;
     }
 
     .courses-count {
         display: inline-block;
-        background: rgba(22, 41, 76, 0.08);
-        color: var(--navy);
+        background: var(--bg-light);
+        color: var(--text-dark);
         font-weight: 600;
-        font-size: 0.85rem;
-        padding: 6px 14px;
-        border-radius: 20px;
+        font-size: 0.78rem;
+        padding: 5px 12px;
+        border-radius: 6px;
     }
 
     .courses-header-right {
         display: flex;
-        gap: 12px;
+        gap: 14px;
         align-items: center;
     }
 
@@ -529,61 +543,73 @@
     .courses-search-wrap svg {
         position: absolute;
         left: 14px;
-        color: var(--text-light);
+        color: var(--text-dark);
     }
 
     .courses-search {
-        padding: 11px 16px 11px 40px;
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        font-size: 0.9rem;
-        min-width: 260px;
+        padding: 11px 16px 11px 44px;
+        border: none;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        min-width: 300px;
         color: var(--text-body);
+        background: #fff;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+        font-family: inherit;
+        outline: none;
+    }
+
+    .courses-search:focus {
+        box-shadow: 0 0 0 2px rgba(16, 42, 92, 0.25);
     }
 
     .courses-sort-label {
-        font-size: 0.9rem;
+        font-size: 0.85rem;
         color: var(--text-light);
     }
 
     .courses-sort {
-        padding: 11px 16px;
+        padding: 9px 34px 9px 14px;
         border: 1px solid var(--border-color);
-        border-radius: 8px;
-        font-size: 0.9rem;
-        background: #fff;
-        color: var(--navy);
-        font-weight: 600;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        background: var(--bg-light) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center;
+        color: var(--text-light);
         cursor: pointer;
+        appearance: none;
+        font-family: inherit;
     }
 
     .courses-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 28px;
+        gap: 22px;
     }
 
     .course-card {
         background: #ffffff;
         border: 1px solid var(--border-color);
-        border-radius: 12px;
-        overflow: hidden;
-        transition: all 0.3s ease;
-        cursor: pointer;
+        border-radius: 10px;
+        padding: 12px 12px 24px;
+        transition: box-shadow 0.25s ease, transform 0.25s ease;
         display: flex;
         flex-direction: column;
+        text-decoration: none;
+        color: inherit;
     }
 
     .course-card:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 15px 40px rgba(22, 41, 76, 0.12);
-        border-color: transparent;
+        transform: translateY(-4px);
+        box-shadow: 0 14px 34px rgba(16, 42, 92, 0.12);
+        text-decoration: none;
+        color: inherit;
     }
 
     .course-image {
         width: 100%;
-        height: 180px;
+        aspect-ratio: 16 / 11;
         overflow: hidden;
+        border-radius: 6px;
         background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
     }
 
@@ -591,113 +617,104 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
-        transition: transform 0.35s ease;
-    }
-
-    .course-card:hover .course-image img {
-        transform: scale(1.06);
     }
 
     .course-info {
-        padding: 22px 24px 26px;
+        padding: 22px 4px 0;
         flex: 1;
         display: flex;
         flex-direction: column;
     }
 
-    .course-title {
-        font-size: 1.08rem;
+    .courses-grid .course-title {
+        font-size: 1.2rem;
+        font-weight: 400;
+        color: var(--text-dark);
+        margin-bottom: 26px;
+        line-height: 1.3;
+        min-height: 3.1em;
+    }
+
+    .courses-grid .course-title strong {
         font-weight: 700;
-        color: var(--navy);
-        margin-bottom: 14px;
-        line-height: 1.4;
     }
 
     .course-duration {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
-        color: var(--text-light);
-        font-weight: 500;
-        font-size: 0.88rem;
-        margin-bottom: 14px;
-    }
-
-    .course-duration svg {
-        color: var(--navy);
+        gap: 8px;
+        color: var(--text-dark);
+        font-weight: 700;
+        font-size: 0.8rem;
+        margin-bottom: 18px;
     }
 
     .course-description {
-        font-size: 0.9rem;
+        font-size: 0.88rem;
         color: var(--text-light);
-        line-height: 1.65;
-        flex: 1;
+        line-height: 1.6;
+    }
+
+    .courses-empty {
+        grid-column: 1 / -1;
+        text-align: center;
+        color: var(--text-light);
+        padding: 30px 0;
     }
 
     /* ---------- FAQ ---------- */
     .faq-section {
-        padding: 60px 20px 80px;
-        background: #ffffff;
+        padding: 50px 0 110px;
     }
 
     .faq-container {
-        max-width: 900px;
+        max-width: 1010px;
         margin: 0 auto;
+        padding: 0 24px;
     }
 
     .faq-header {
         text-align: center;
-        margin-bottom: 46px;
+        margin-bottom: 24px;
     }
 
     .faq-header .section-title {
         margin-bottom: 0;
+        font-size: 2.3rem;
     }
 
     .faq-items {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-    }
-
-    .faq-item {
-        background: #ffffff;
         border: 1px solid var(--border-color);
-        border-radius: 10px;
+        border-radius: 4px;
         overflow: hidden;
     }
 
-    .faq-item.active {
-        border-color: var(--navy);
-        box-shadow: 0 6px 18px rgba(22, 41, 76, 0.08);
+    .faq-item + .faq-item {
+        border-top: 1px solid var(--border-color);
     }
 
     .faq-question {
-        padding: 18px 24px;
+        padding: 18px 22px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         cursor: pointer;
         user-select: none;
-        transition: background 0.25s ease;
-        font-weight: 600;
-        color: var(--navy);
-        font-size: 0.98rem;
+        font-weight: 500;
+        color: var(--text-body);
+        font-size: 0.92rem;
+        transition: background 0.2s ease;
     }
 
-    .faq-question:hover {
+    .faq-question:hover,
+    .faq-item.active .faq-question {
         background: var(--bg-light);
     }
 
     .faq-icon {
-        width: 26px;
-        height: 26px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--navy);
-        font-size: 1.2rem;
-        font-weight: bold;
+        width: 16px;
+        height: 16px;
+        color: var(--text-body);
         transition: transform 0.3s ease;
         flex: 0 0 auto;
     }
@@ -709,32 +726,34 @@
     .faq-answer {
         max-height: 0;
         overflow: hidden;
-        transition: all 0.4s ease;
-        padding: 0 24px;
+        transition: max-height 0.35s ease, padding 0.35s ease;
+        padding: 0 22px;
         color: var(--text-light);
         font-size: 0.9rem;
-        line-height: 1.8;
+        line-height: 1.75;
     }
 
     .faq-item.active .faq-answer {
-        max-height: 500px;
-        padding: 0 24px 22px 24px;
+        max-height: 400px;
+        padding: 22px 22px 26px;
+        border-top: 1px solid var(--border-color);
     }
 
     .faq-answer a {
-        color: var(--gold-dark);
+        color: var(--navy);
         text-decoration: underline;
+        font-style: italic;
         font-weight: 600;
     }
 
     /* ---------- Newsletter ---------- */
     .newsletter-section {
         position: relative;
-        padding: 90px 20px;
-        background-color: var(--navy-deep);
+        padding: 120px 0;
+        background-color: #1E2433;
         background-image: url('{{config.wwwroot}}/theme/lambda2/pix/assets/newsletter-bg.jpg');
         background-size: cover;
-        background-position: center;
+        background-position: center right;
         overflow: hidden;
     }
 
@@ -742,43 +761,41 @@
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, rgba(14,29,61,0.85) 0%, rgba(14,29,61,0.5) 100%);
+        background: linear-gradient(90deg, rgba(20, 24, 36, 0.92) 0%, rgba(20, 24, 36, 0.7) 45%, rgba(20, 24, 36, 0.35) 100%);
         z-index: 1;
     }
 
     .newsletter-content {
-        max-width: 1320px;
-        margin: 0 auto;
         position: relative;
         z-index: 2;
+        padding-left: 40px;
     }
 
     .newsletter-title {
-        font-size: 2.6rem;
-        font-weight: 700;
+        font-size: 3.4rem;
+        font-weight: 600;
         color: #ffffff;
         margin-bottom: 28px;
-        line-height: 1.25;
+        line-height: 1.15;
+        letter-spacing: -0.5px;
     }
 
     .newsletter-form {
         display: flex;
         gap: 10px;
-        flex-wrap: wrap;
         align-items: center;
         background: #fff;
-        border-radius: 8px;
+        border-radius: 6px;
         padding: 6px;
-        max-width: 460px;
+        max-width: 470px;
     }
 
     .newsletter-form .input-wrap {
         flex: 1;
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
         padding-left: 12px;
-        min-width: 200px;
     }
 
     .newsletter-form .input-wrap svg {
@@ -788,26 +805,30 @@
 
     .newsletter-form input {
         flex: 1;
+        min-width: 0;
         border: none;
         outline: none;
-        padding: 12px 8px;
-        font-size: 0.95rem;
+        padding: 10px 4px;
+        font-size: 0.9rem;
         background: transparent;
         color: var(--text-body);
+        font-family: inherit;
     }
 
     .newsletter-form button {
-        padding: 12px 24px;
+        padding: 9px 16px;
         background: var(--navy);
         color: #ffffff;
         border: none;
-        border-radius: 6px;
+        border-radius: 5px;
         font-weight: 600;
+        font-size: 0.85rem;
         cursor: pointer;
-        transition: all 0.25s ease;
         display: inline-flex;
         align-items: center;
         gap: 8px;
+        font-family: inherit;
+        transition: background 0.2s ease;
     }
 
     .newsletter-form button:hover {
@@ -818,106 +839,81 @@
     .footer-info-section {
         background: var(--footer-bg);
         color: #ffffff;
-        padding: 60px 20px 26px;
-    }
-
-    .footer-container {
-        max-width: 1320px;
-        margin: 0 auto;
+        padding: 46px 0 22px;
     }
 
     .footer-content {
         display: grid;
-        grid-template-columns: 2fr 1fr 1fr;
-        gap: 50px;
-        margin-bottom: 36px;
+        grid-template-columns: 2.4fr 1fr 0.7fr;
+        gap: 60px;
+        margin-bottom: 30px;
     }
 
     .footer-col h3 {
         font-size: 1.05rem;
-        margin-bottom: 18px;
+        margin-bottom: 14px;
         font-weight: 700;
         color: #ffffff;
     }
 
     .footer-col p {
-        font-size: 0.9rem;
-        line-height: 1.8;
-        opacity: 0.75;
-        margin-bottom: 10px;
+        font-size: 0.85rem;
+        line-height: 1.7;
+        color: rgba(255, 255, 255, 0.85);
+        max-width: 640px;
     }
 
-    .footer-col a {
-        color: #ffffff;
+    .footer-col a,
+    .footer-contact-item {
+        color: rgba(255, 255, 255, 0.9);
         text-decoration: none;
-        font-size: 0.9rem;
-        opacity: 0.75;
+        font-size: 0.82rem;
         display: block;
-        margin-bottom: 10px;
-        transition: opacity 0.25s ease;
-        cursor: pointer;
+        margin-bottom: 8px;
+        transition: color 0.2s ease;
     }
 
     .footer-col a:hover {
-        opacity: 1;
         color: var(--gold);
+        text-decoration: none;
+    }
+
+    .footer-col a.footer-mail {
+        text-decoration: underline;
+        margin-top: 10px;
+    }
+
+    .footer-follow {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 26px;
     }
 
     .footer-follow-label {
-        font-size: 0.75rem;
-        letter-spacing: 1px;
+        font-size: 0.72rem;
         text-transform: uppercase;
-        opacity: 0.6;
-        margin: 22px 0 12px;
-        font-weight: 600;
+        font-weight: 700;
+        letter-spacing: 0.3px;
     }
 
     .footer-socials {
         display: flex;
         gap: 12px;
+        align-items: center;
     }
 
-    .social-link {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 34px;
-        height: 34px;
-        background: rgba(255, 255, 255, 0.12);
-        border-radius: 6px;
+    .footer-socials a {
         color: #ffffff;
-        text-decoration: none;
-        transition: all 0.25s ease;
-    }
-
-    .social-link:hover {
-        background: var(--gold);
-        color: var(--navy);
-    }
-
-    .footer-contact-item {
-        display: block;
-        margin-bottom: 10px;
-    }
-
-    .footer-divider {
-        border: none;
-        border-top: 1px solid rgba(255, 255, 255, 0.12);
-        margin: 30px 0 20px;
-    }
-
-    .footer-bottom {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
+        display: inline-flex;
+        margin: 0;
     }
 
     .footer-copyright {
-        font-size: 0.82rem;
-        opacity: 0.65;
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.85);
         text-align: center;
+        margin-top: 10px;
     }
 
     /* ---------- Modal ---------- */
@@ -950,7 +946,7 @@
     .modal-header {
         background: var(--navy);
         color: white;
-        padding: 22px 25px;
+        padding: 20px 24px;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -958,7 +954,8 @@
 
     .modal-header h2 {
         margin: 0;
-        font-size: 1.4rem;
+        font-size: 1.3rem;
+        color: #fff;
     }
 
     .modal-close {
@@ -971,47 +968,53 @@
     }
 
     .modal-body {
-        padding: 30px;
+        padding: 28px;
         overflow-y: auto;
         flex: 1;
     }
 
     .modal-body p {
-        margin-bottom: 15px;
-        line-height: 1.8;
+        margin-bottom: 14px;
+        line-height: 1.75;
         color: var(--text-light);
     }
 
     .modal-body h3 {
         color: var(--navy);
-        margin-top: 20px;
-        margin-bottom: 10px;
-    }
-
-    .modal-body input {
-        width: 100%;
-        padding: 11px;
-        border: 1px solid var(--border-color);
-        border-radius: 6px;
-        margin-bottom: 15px;
+        margin: 18px 0 10px;
     }
 
     /* ---------- Responsive ---------- */
+    @media (max-width: 1100px) {
+        .investment-container { padding: 60px 40px; }
+        .slider-progress { left: 40px; right: 40px; }
+    }
+
     @media (max-width: 992px) {
-        .courses-grid { grid-template-columns: repeat(2, 1fr); }
-        .footer-content { grid-template-columns: 1fr 1fr; }
-        .about-content { grid-template-columns: 1fr; }
-        .hero-title { font-size: 2.5rem; }
+        .navbar-custom { grid-template-columns: 1fr auto; }
         .nav-menu, .contact-link { display: none; }
+        .courses-grid { grid-template-columns: repeat(2, 1fr); }
+        .footer-content { grid-template-columns: 1fr 1fr; gap: 36px; }
+        .about-content { grid-template-columns: 1fr; }
+        .about-video { margin-top: 0; }
+        .hero-title { font-size: 2.3rem; }
+        .newsletter-title { font-size: 2.6rem; }
     }
 
     @media (max-width: 768px) {
-        .section-title { font-size: 1.9rem; }
+        .section-title, .courses-header-left .section-title, .faq-header .section-title { font-size: 1.9rem; }
         .courses-grid { grid-template-columns: 1fr; }
         .footer-content { grid-template-columns: 1fr; }
-        .courses-header { flex-direction: column; align-items: flex-start; }
-        .investment-card { max-width: 100%; }
+        .courses-header, .courses-header-right { flex-direction: column; align-items: stretch; }
+        .courses-search { min-width: 0; width: 100%; }
+        .investment-section { min-height: 480px; }
+        .investment-container { padding: 50px 16px 80px; }
+        .slider-progress { left: 16px; right: 16px; }
+        .hero-title { font-size: 1.9rem; }
+        .newsletter-section { padding: 80px 0; }
+        .newsletter-content { padding-left: 0; }
         .newsletter-title { font-size: 2rem; }
+        .wrap { padding: 0 16px; }
     }
 </style>
 
@@ -1026,18 +1029,17 @@
 <div id="page-top"></div>
 <div class="wrapper-lambda">
 
-    <div class="sticky-header">
+    <header class="sticky-header" id="siteHeader">
         <div class="navbar-custom">
             <a href="{{config.wwwroot}}" class="logo-section">
                 <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/bric.png" alt="BRIC">
-                <span class="logo-divider"></span>
                 <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/thsti.jpg" alt="THSTI">
             </a>
             <ul class="nav-menu">
                 <li><a href="#about">About Us</a></li>
-                <li><a href="#courses">Courses <span class="nav-caret">&#9662;</span></a></li>
+                <li><a href="#courses">Courses <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></a></li>
                 <li><a href="#faq">FAQ</a></li>
-                <li><a href="#announcements">Announcements <span class="nav-caret">&#9662;</span></a></li>
+                <li><a href="#announcements">Announcements <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></a></li>
             </ul>
             <div class="nav-right">
                 <a href="#contact" class="contact-link">Contact Us</a>
@@ -1046,7 +1048,7 @@
                 </a>
             </div>
         </div>
-    </div>
+    </header>
 
     <section class="custom-hero-banner">
         <span class="hero-badge">Hello Learner!</span>
@@ -1055,7 +1057,7 @@
         <div class="hero-cta">
             <a href="#about" class="btn-outline">Know More</a>
             <a href="{{config.wwwroot}}/login/index.php" class="btn-gold">Get Started
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </a>
         </div>
     </section>
@@ -1072,13 +1074,13 @@
                 <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/bric.png" alt="BRIC"></div>
                 <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/pharm.png" alt="Pharmacy Council"></div>
                 {{! duplicate set for seamless infinite scroll }}
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/thsti.jpg" alt="THSTI"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/cdsa.png" alt="CDSA"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/acti.png" alt="Act-ivd"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/cdsco.png" alt="CDSCO"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/who.png" alt="World Health Organization"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/bric.png" alt="BRIC"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/pharm.png" alt="Pharmacy Council"></div>
+                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/thsti.jpg" alt=""></div>
+                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/cdsa.png" alt=""></div>
+                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/acti.png" alt=""></div>
+                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/cdsco.png" alt=""></div>
+                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/who.png" alt=""></div>
+                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/bric.png" alt=""></div>
+                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/pharm.png" alt=""></div>
             </div>
         </div>
     </section>
@@ -1086,31 +1088,27 @@
     <section class="investment-section">
         <div class="investment-container">
             <div class="investment-card">
-                <h2 class="investment-title">We invest in<br/>India's potential</h2>
-                <p class="investment-description">The Clinical Development Services Agency (CDSA) at BRIC-THSTI is committed to strengthening the country's clinical research and regulatory science capacity through high-quality training and education programs.</p>
+                <h2 class="investment-title" id="slideTitle">We invest in<br/>India's potential</h2>
+                <p class="investment-description" id="slideText">The Clinical Development Services Agency (CDSA) at BRIC-THSTI is committed to strengthening the country's clinical research and regulatory science capacity through high-quality training and education programs.</p>
                 <a href="#courses" class="btn-explore">Course Page
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                 </a>
             </div>
         </div>
-        <div class="slider-progress">
-            <span class="active"></span>
-            <span></span>
-            <span></span>
-        </div>
+        <div class="slider-progress"><span id="slideBar"></span></div>
     </section>
 
     <section class="about-section" id="about">
-        <div class="about-container">
+        <div class="wrap">
             <span class="pill-badge">About Us</span>
             <h2 class="section-title">BRIC-THSTI</h2>
             <div class="about-content">
                 <div>
-                    <p class="about-text"><strong>Biotechnology Research and Innovation Council (BRIC) &ndash; Translational Health Science and Technology Institute (THSTI)</strong> has an overarching mission of integrating the fields of medicine, science, engineering and technology into translational knowledge and making the resulting biomedical innovations accessible to public health, to improve the health of the most disadvantaged people in India and throughout the world.</p>
-                    <p class="about-text">As a networked organisation linking many centers of excellence and collaborating centres, THSTI is envisioned as a collective of scientists, engineers, and physicians that will effectively enhance the quality of human life. The Clinical Development Services Agency (CDSA) at BRIC-THSTI works under a national mandate to strengthen the country's clinical research capacity by offering high-quality training programs.</p>
+                    <p class="about-text">Biotechnology Research and Innovation Council (BRIC) &ndash; Translational Health Science and Technology Institute (THSTI) has an overarching mission of integrating the fields of medicine, science, engineering and technology into translational knowledge and making the resulting biomedical innovations accessible to public health, to improve the health of the most disadvantaged people in India and throughout the world. As a networked organisation linking many centers of excellence and collaborating centres, THSTI is envisioned as a collective of scientists, engineers, and physicians that will effectively enhance the quality of human life through integrating a culture of shared excellence in research, education, and translational knowledge with the entrepreneurial spirit to take technologies into the public sphere.</p>
+                    <p class="about-text">The Clinical Development Services Agency (CDSA) at BRIC-THSTI works under a national mandate to strengthen the country's clinical research capacity by offering high-quality training programs.</p>
                 </div>
                 <div class="about-video" onclick="openModal('videoModal')">
-                    <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/about-video-thumb.jpg" alt="THSTI Video" onerror="this.style.display='none'">
+                    <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/about-video-thumb.jpg" alt="Watch the BRIC-THSTI video" onerror="this.style.display='none'; this.parentNode.classList.add('no-thumb');">
                     <span class="play-btn"></span>
                 </div>
             </div>
@@ -1118,7 +1116,7 @@
     </section>
 
     <section class="courses-section" id="courses">
-        <div class="courses-container">
+        <div class="wrap">
             <div class="courses-header">
                 <div class="courses-header-left">
                     <h2 class="section-title">eLearning Courses</h2>
@@ -1127,13 +1125,13 @@
                 <div class="courses-header-right">
                     <div class="courses-search-wrap">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        <input type="text" class="courses-search" placeholder="Search 2,400+ courses...">
+                        <input type="text" class="courses-search" id="courseSearch" placeholder="Search 2,400+ courses..." aria-label="Search courses">
                     </div>
                     <span class="courses-sort-label">Sort by</span>
-                    <select class="courses-sort">
-                        <option>Domain</option>
-                        <option>Popular</option>
-                        <option>Newest</option>
+                    <select class="courses-sort" id="courseSort" aria-label="Sort courses">
+                        <option value="domain">Domain</option>
+                        <option value="az">A &ndash; Z</option>
+                        <option value="za">Z &ndash; A</option>
                     </select>
                 </div>
             </div>
@@ -1153,38 +1151,42 @@
     </section>
 
     <section class="newsletter-section">
-        <div class="newsletter-content">
-            <h2 class="newsletter-title">Let's Join with<br/>4.2k+ Learners</h2>
-            <form class="newsletter-form" onsubmit="handleNewsletterSignup(event)">
-                <div class="input-wrap">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-                    <input type="email" placeholder="Enter your email here" required>
-                </div>
-                <button type="submit">Sign Up
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                </button>
-            </form>
+        <div class="wrap">
+            <div class="newsletter-content">
+                <h2 class="newsletter-title">Let's Join with<br/>4.2k+ Learners</h2>
+                <form class="newsletter-form" onsubmit="handleNewsletterSignup(event)">
+                    <div class="input-wrap">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                        <input type="email" placeholder="Enter your email here" aria-label="Email address" required>
+                    </div>
+                    <button type="submit">Sign Up
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                </form>
+            </div>
         </div>
     </section>
 
-    <section class="footer-info-section" id="contact">
-        <div class="footer-container">
+    <footer class="footer-info-section" id="contact">
+        <div class="wrap">
             <div class="footer-content">
                 <div class="footer-col">
                     <h3>BRIC-THSTI Learning Management System</h3>
                     <p>The Clinical Development Services Agency (CDSA) at the BRIC-THSTI is committed to strengthening the clinical research and regulatory science capacity in India through high-quality training and education programs.</p>
-                    <p class="footer-follow-label">Follow us for updates:</p>
-                    <div class="footer-socials">
-                        <a href="#" class="social-link" aria-label="LinkedIn"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.24 8h4.52v13H.24V8zm7.5 0h4.33v1.78h.06c.6-1.14 2.07-2.34 4.26-2.34 4.56 0 5.4 3 5.4 6.9V21h-4.52v-5.77c0-1.38-.02-3.15-1.92-3.15-1.92 0-2.22 1.5-2.22 3.05V21H7.74V8z"/></svg></a>
-                        <a href="#" class="social-link" aria-label="YouTube"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.11-2.13C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.39.52A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.11 2.13c1.89.52 9.39.52 9.39.52s7.5 0 9.39-.52a3 3 0 0 0 2.11-2.13A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg></a>
-                        <a href="#" class="social-link" aria-label="X"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.46l8.6-9.83L0 1.15h7.6l5.24 6.93 6.06-6.93zm-1.29 19.5h2.04L6.49 3.24H4.3L17.61 20.65z"/></svg></a>
+                    <div class="footer-follow">
+                        <span class="footer-follow-label">Follow us for updates:</span>
+                        <div class="footer-socials">
+                            <a href="#" aria-label="LinkedIn"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a>
+                            <a href="#" aria-label="YouTube"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.11-2.13C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.39.52A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.11 2.13c1.89.52 9.39.52 9.39.52s7.5 0 9.39-.52a3 3 0 0 0 2.11-2.13A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg></a>
+                            <a href="#" aria-label="X"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.46l8.6-9.83L0 1.15h7.6l5.24 6.93 6.06-6.93zm-1.29 19.5h2.04L6.49 3.24H4.3L17.61 20.65z"/></svg></a>
+                        </div>
                     </div>
                 </div>
                 <div class="footer-col">
                     <h3>Contact</h3>
                     <span class="footer-contact-item">+0129 2876 123</span>
                     <span class="footer-contact-item">+0129 2876 137</span>
-                    <a href="mailto:training.cdsa@thsti.res.in">training.cdsa@thsti.res.in</a>
+                    <a href="mailto:training.cdsa@thsti.res.in" class="footer-mail">training.cdsa@thsti.res.in</a>
                 </div>
                 <div class="footer-col">
                     <h3>Support</h3>
@@ -1194,24 +1196,14 @@
                     <a href="#" onclick="openModal('contactModal'); return false;">Contact Us</a>
                 </div>
             </div>
-            <div class="footer-divider"></div>
-            <div class="footer-bottom">
-                <p class="footer-copyright">Copyright &copy; 2026 THSTI | PCI | WHO. All rights reserved.&nbsp;&nbsp;|&nbsp;&nbsp;Powered by 32Mins Digital Consultancy Services</p>
-            </div>
+            <p class="footer-copyright">Copyright &copy; 2026 THSTI | PCI | WHO. All rights reserved.&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;Powered by 32Mins Digital Consultancy Services</p>
         </div>
-    </section>
-
-    <div class="modal" id="loginModal">
-        <div class="modal-content">
-            <div class="modal-header"><h2>Login</h2><button class="modal-close" onclick="closeModal('loginModal')">&times;</button></div>
-            <div class="modal-body"><p><strong>Username:</strong></p><input type="text"><p><strong>Password:</strong></p><input type="password"><button style="width:100%;padding:12px;background:var(--navy);color:white;border:none;border-radius:6px;cursor:pointer;font-weight:600;">Login</button></div>
-        </div>
-    </div>
+    </footer>
 
     <div class="modal" id="videoModal">
         <div class="modal-content">
             <div class="modal-header"><h2>BRIC-THSTI</h2><button class="modal-close" onclick="closeModal('videoModal')">&times;</button></div>
-            <div class="modal-body"><p>Add your YouTube embed here. Replace the iframe <code>src</code> with your video ID.</p><div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:8px;"><iframe style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="THSTI Video" allowfullscreen></iframe></div></div>
+            <div class="modal-body"><div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:8px;"><iframe id="videoFrame" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" data-src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="BRIC-THSTI video" allowfullscreen></iframe></div></div>
         </div>
     </div>
 
@@ -1246,56 +1238,105 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Course title: "bold" part is shown in bold, "rest" in regular weight (as in the design).
     const courses = [
         {
-            title: "Good clinical practices (GCP)",
+            bold: "Good clinical practices (GCP)", rest: "",
             description: "Training on ethical and scientific standards for clinical trials as per CDSCO and ICH E6 (R3)",
             image: "{{config.wwwroot}}/theme/lambda2/pix/assets/course-1.jpg",
-            duration: "32-36 Hours"
+            duration: "32–36 Hours"
         },
         {
-            title: "PROTECT (Program on online training on ethical considerations)",
+            bold: "PROTECT", rest: " (Program on online training on ethical considerations)",
             description: "Comprehensive training on EC functioning, NDCT Rules, informed consent, and participant protection",
             image: "{{config.wwwroot}}/theme/lambda2/pix/assets/course-2.jpg",
-            duration: "32-36 Hours"
+            duration: "32–36 Hours"
         },
         {
-            title: "Regulation of In Vitro Diagnostics (IVDs) and Medical Devices",
+            bold: "Regulation of In Vitro Diagnostics (IVDs) and Medical Devices", rest: "",
             description: "Training on national and global regulatory frameworks for medical devices and diagnostics, including clinical evaluation, device trials, and safety requirements",
             image: "{{config.wwwroot}}/theme/lambda2/pix/assets/course-3.jpg",
-            duration: "32-36 Hours"
+            duration: "32–36 Hours"
         }
     ];
 
     const faqItems = [
-        {question:"Who can enrol in this course?",answer:"The courses developed by THSTI are for Clinical research professionals, investigators, regulatory professionals, clinical research staff and healthcare staff. Each specific course page also includes the details of what is covered and the target audience. <a href='#courses'>Click here</a> to navigate to the Course Listing."},
-        {question:"Are the courses aligned with relevant guidelines?",answer:"Yes. All courses align with international standards including ICH E6, CDSCO guidelines, and WHO recommendations."},
-        {question:"Will I receive a certificate?",answer:"Yes. Upon successful completion, you will receive a certificate that recognizes your achievement."},
-        {question:"Is the course self-paced or live?",answer:"Most courses are self-paced. Some may offer live sessions or webinars as part of the curriculum."},
-        {question:"What is the duration of the course?",answer:"Course duration varies. Most courses range from 28 to 45 hours of study."}
+        {question: "Who can enrol in this course?", answer: "The courses developed by THSTI are for Clinical research professionals, investigators, regulatory professionals, clinical research staff and healthcare staff. Each specific course page also includes the details of what is covered and the target audience. <a href='#courses'>Click here</a> to navigate to the Course Listing."},
+        {question: "Are the courses aligned with relevant guidelines?", answer: "Yes. All courses align with international standards including ICH E6, CDSCO guidelines, and WHO recommendations."},
+        {question: "Will I receive a certificate?", answer: "Yes. Upon successful completion, you will receive a certificate that recognizes your achievement."},
+        {question: "Is the course self-paced or live?", answer: "Most courses are self-paced. Some may offer live sessions or webinars as part of the curriculum."},
+        {question: "What is the duration of the course?", answer: "Course duration varies. Most courses range from 28 to 45 hours of study."}
     ];
 
-    const clockIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+    const clockIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+    const chevron = '<svg class="faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
 
+    // Courses: render, search and sort.
     const coursesGrid = document.getElementById('coursesGrid');
-    if (coursesGrid) {
-        courses.forEach(course => {
-            const card = document.createElement('div');
+    const searchInput = document.getElementById('courseSearch');
+    const sortSelect = document.getElementById('courseSort');
+
+    function renderCourses() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        let list = courses.filter(c => (c.bold + c.rest + ' ' + c.description).toLowerCase().includes(q));
+        if (sortSelect.value === 'az') list = list.slice().sort((a, b) => (a.bold + a.rest).localeCompare(b.bold + b.rest));
+        if (sortSelect.value === 'za') list = list.slice().sort((a, b) => (b.bold + b.rest).localeCompare(a.bold + a.rest));
+        coursesGrid.innerHTML = '';
+        if (!list.length) {
+            coursesGrid.innerHTML = '<p class="courses-empty">No courses match your search.</p>';
+            return;
+        }
+        list.forEach(course => {
+            const card = document.createElement('a');
             card.className = 'course-card';
-            card.innerHTML = `<div class="course-image"><img src="${course.image}" alt="${course.title}" onerror="this.style.display='none'"></div><div class="course-info"><h3 class="course-title">${course.title}</h3><div class="course-duration">${clockIcon} ${course.duration}</div><p class="course-description">${course.description}</p></div>`;
+            card.href = '{{config.wwwroot}}/course/index.php';
+            card.innerHTML = `<div class="course-image"><img src="${course.image}" alt="" loading="lazy" onerror="this.style.display='none'"></div><div class="course-info"><h3 class="course-title"><strong>${course.bold}</strong>${course.rest}</h3><div class="course-duration">${clockIcon} ${course.duration}</div><p class="course-description">${course.description}</p></div>`;
             coursesGrid.appendChild(card);
         });
     }
+    if (coursesGrid) {
+        searchInput.addEventListener('input', renderCourses);
+        sortSelect.addEventListener('change', renderCourses);
+        renderCourses();
+    }
 
+    // FAQ accordion.
     const faqContainer = document.getElementById('faqItems');
     if (faqContainer) {
         faqItems.forEach((item, index) => {
             const faq = document.createElement('div');
             faq.className = 'faq-item' + (index === 0 ? ' active' : '');
-            faq.innerHTML = `<div class="faq-question" onclick="toggleFAQ(this)"><span>${item.question}</span><span class="faq-icon">&#9662;</span></div><div class="faq-answer">${item.answer}</div>`;
+            faq.innerHTML = `<div class="faq-question" role="button" tabindex="0" onclick="toggleFAQ(this)"><span>${item.question}</span>${chevron}</div><div class="faq-answer">${item.answer}</div>`;
             faqContainer.appendChild(faq);
         });
+        faqContainer.addEventListener('keydown', e => {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('faq-question')) {
+                e.preventDefault();
+                toggleFAQ(e.target);
+            }
+        });
     }
+
+    // Banner slider (text rotates, progress bar moves).
+    const slides = [
+        {title: "We invest in<br/>India's potential", text: "The Clinical Development Services Agency (CDSA) at BRIC-THSTI is committed to strengthening the country's clinical research and regulatory science capacity through high-quality training and education programs."},
+        {title: "Learn from<br/>domain experts", text: "Courses are designed and delivered by scientists, clinicians and regulatory professionals working at the forefront of clinical research in India."},
+        {title: "Certified,<br/>self-paced learning", text: "Study at your own pace, track your progress and earn a certificate on successful completion of each course."}
+    ];
+    let slide = 0;
+    const slideTitle = document.getElementById('slideTitle');
+    const slideText = document.getElementById('slideText');
+    const slideBar = document.getElementById('slideBar');
+    setInterval(() => {
+        slide = (slide + 1) % slides.length;
+        slideTitle.innerHTML = slides[slide].title;
+        slideText.textContent = slides[slide].text;
+        slideBar.style.transform = 'translateX(' + (slide * 100) + '%)';
+    }, 6000);
+
+    // Header shadow once scrolled.
+    const header = document.getElementById('siteHeader');
+    window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 10), {passive: true});
 
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
@@ -1305,11 +1346,19 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function openModal(id) {
+    const frame = document.querySelector('#' + id + ' iframe[data-src]');
+    if (frame && !frame.src) {
+        frame.src = frame.dataset.src;
+    }
     document.getElementById(id).classList.add('show');
     document.body.style.overflow = 'hidden';
 }
 
 function closeModal(id) {
+    const frame = document.querySelector('#' + id + ' iframe[data-src]');
+    if (frame) {
+        frame.removeAttribute('src'); // stop playback
+    }
     document.getElementById(id).classList.remove('show');
     document.body.style.overflow = 'auto';
 }
@@ -1318,7 +1367,9 @@ function toggleFAQ(el) {
     const item = el.parentElement;
     const wasActive = item.classList.contains('active');
     document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
-    if (!wasActive) item.classList.add('active');
+    if (!wasActive) {
+        item.classList.add('active');
+    }
 }
 
 function handleNewsletterSignup(e) {
@@ -1328,13 +1379,14 @@ function handleNewsletterSignup(e) {
     e.target.reset();
 }
 
-window.onclick = function(e) {
-    if (e.target.classList.contains('modal')) {
+window.addEventListener('click', function(e) {
+    if (e.target.classList && e.target.classList.contains('modal')) {
         closeModal(e.target.id);
     }
-};
+});
 </script>
 
+{{{ output.standard_end_of_body_html }}}
 </body>
 </html>
 

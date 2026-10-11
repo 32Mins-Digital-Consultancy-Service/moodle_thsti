@@ -19,44 +19,99 @@
 }}
 {{!
     @template theme_lambda2/login
+
+    BRIC-THSTI login page (design: THSTI - A 32Mins Project, Oct 2026).
+    Split card: campus photo on the left, login form (theme_lambda2/core/loginform) on the right.
+    Other pages using this layout (signup, forgot password, ...) render inside the same card.
 }}
 
 {{>theme_lambda2/includes/head}}
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    body.lambda-login {
+        background: #F4F4F4 !important;
+        background-image: none !important;
+        font-family: 'Manrope', 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    body.lambda-login #page-wrapper,
+    body.lambda-login #page {
+        background: transparent !important;
+    }
+
+    .thsti-login {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 16px;
+    }
+
+    .thsti-login-card {
+        display: grid;
+        grid-template-columns: 378fr 474fr;
+        width: 100%;
+        max-width: 852px;
+        min-height: 590px;
+        background: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(16, 42, 92, 0.06);
+    }
+
+    .thsti-login-media {
+        background-color: #102A5C;
+        background-image: url('{{config.wwwroot}}/theme/lambda2/pix/assets/login-side.jpg');
+        background-size: cover;
+        background-position: center;
+    }
+
+    .thsti-login-body {
+        padding: 44px 30px 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    @media (max-width: 768px) {
+        .thsti-login { padding: 16px; align-items: flex-start; }
+        .thsti-login-card { grid-template-columns: 1fr; min-height: 0; }
+        .thsti-login-media { height: 180px; background-position: center 35%; }
+        .thsti-login-body { padding: 28px 20px 24px; }
+    }
+
+    /* lambda2 adds its own login chrome; hide what the new design does not use */
+    body.lambda-login .loginform-toggle,
+    body.lambda-login #page-footer,
+    body.lambda-login footer#page-footer {
+        display: none !important;
+    }
+</style>
+
 <body {{{ bodyattributes }}}>
 {{> core/local/toast/wrapper}}
 
-{{#has_bg_vid}}
-    {{{ output.lambda2_login_bg_vid }}}
-{{/has_bg_vid}}
-
-{{#has_bg_slider}}
-    {{{ output.lambda2_login_bg_slider }}}
-{{/has_bg_slider}}
-
 <div id="page-wrapper">
     {{{ output.standard_top_of_body_html }}}
-    <div id="page" class="container-fluid">
-        <section id="region-main" class="col-12 h-100" aria-label="{{#str}}content{{/str}}">
-        <div class="login-wrapper">
-            <div class="login-container">
-                {{{ output.main_content }}}
-				<div class="loginform-toggle">
-                    <h2 class="login-heading lambda-toggle mt-4">{{#str}}liketologin{{/str}}</h2>
+    <div id="page">
+        <section id="region-main" class="thsti-login" aria-label="{{#str}}content{{/str}}">
+            <div class="thsti-login-card">
+                <div class="thsti-login-media" role="img" aria-label="BRIC-THSTI campus"></div>
+                <div class="thsti-login-body">
+                    {{{ output.main_content }}}
                 </div>
             </div>
-        </div>
         </section>
     </div>
-    {{> theme_boost/footer }}
 </div>
+{{{ output.standard_end_of_body_html }}}
 </body>
 </html>
 {{#js}}
-{{#has_bg_slider}}
-const element = document.getElementById('login_bg_slider');
-UIkit.slideshow(element).startAutoplay();
-{{/has_bg_slider}}
 M.util.js_pending('theme_boost/loader');
 require(['theme_boost/loader'], function() {
   M.util.js_complete('theme_boost/loader');
