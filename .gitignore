@@ -1,0 +1,31 @@
+# Moodle site configuration (contains DB credentials & secrets) — never commit
+/config.php
+
+# Moodle data directory (should live outside webroot anyway)
+/moodledata/
+
+# Local caches / compiled / temp
+# NOTE: /cache/ is Moodle CORE Cache API code, NOT a runtime cache — it must be
+# committed. Moodle's real runtime caches live in moodledata (dataroot), above.
+/temp/
+/backup/*.mbz
+
+# Node / build
+node_modules/
+.grunt/
+*.log
+
+# Editor / OS junk
+.idea/
+.vscode/
+*.swp
+*.bak
+*.bak-*
+Thumbs.db
+.DS_Store
+
+# PHPUnit / Behat
+/phpunit.xml
+/behat.yml
+/.phpunit.result.cache
+Untitled-*.txt
