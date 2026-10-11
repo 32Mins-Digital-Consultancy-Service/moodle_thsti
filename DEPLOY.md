@@ -12,6 +12,31 @@ Replace the placeholders everywhere:
 
 No secret is stored in this repo. `config.php` is gitignored and is written by hand on the server (step 6).
 
+## Access: THSTI server is behind an OpenVPN gateway
+
+The THSTI server (`10.20.143.73`) is on a private network. You can reach it only after connecting to their OpenVPN Access Server.
+
+1. Install **OpenVPN Connect** from https://openvpn.net/client/.
+2. In OpenVPN Connect, choose **Import Profile → File** and select the `.ovpn` file THSTI gave you. Enter the VPN username and password, then click **Connect**.
+3. Check that the server is reachable (PowerShell):
+   ```powershell
+   Test-NetConnection 10.20.143.73 -Port 22
+   ```
+4. SSH in with the **server** login THSTI gives you. This is separate from the VPN login.
+   ```powershell
+   ssh SERVER_USER@10.20.143.73          # or: ssh -i KEY.pem SERVER_USER@10.20.143.73
+   ```
+In the steps below, `SERVER_IP` = `10.20.143.73` for SSH/scp. Keep the VPN connected the whole time.
+
+**Never commit the `.ovpn` file.** It contains a private key.
+
+**Ask THSTI IT before starting:**
+- **SSH login:** the username, and whether it uses a key or a password. Does it have `sudo`?
+- **OS:** is it Ubuntu, and which version?
+- **Outbound internet:** can the server reach `github.com` and `apt` mirrors? If not, use step 3B instead of 3.
+- **Public URL:** what URL will learners use (e.g. `https://lms.thsti.res.in`)? `10.20.143.73` is private, so the public must reach the site through THSTI's firewall, NAT or load balancer. `$CFG->wwwroot` must be **that public URL**, not `10.20.143.73`.
+- **HTTPS:** who handles it? If their load balancer or firewall terminates SSL, skip certbot (step 9) and add `$CFG->sslproxy = true;` to `config.php`.
+
 ---
 
 ## 0. On your PC: export the local database and files
@@ -84,6 +109,24 @@ GIT_SSH_COMMAND="ssh -i ~/.ssh/thsti_deploy -o StrictHostKeyChecking=accept-new"
   git clone git@github.com:32Mins-Digital-Consultancy-Service/moodle_thsti.git /var/www/moodle_thsti
 git -C /var/www/moodle_thsti config core.sshCommand "ssh -i ~/.ssh/thsti_deploy"
 ```
+
+### 3B. No GitHub access from the server: copy the code over the VPN
+
+On your PC (VPN connected), run:
+
+```powershell
+cd C:\xampp\htdocs\moodle_thsti
+git archive --format=tar.gz -o $env:USERPROFILE\Desktop\moodle_thsti_code.tar.gz HEAD
+scp $env:USERPROFILE\Desktop\moodle_thsti_code.tar.gz SERVER_USER@10.20.143.73:/tmp/
+```
+
+Then on the server, run:
+
+```bash
+sudo mkdir -p /var/www/moodle_thsti && sudo tar -xzf /tmp/moodle_thsti_code.tar.gz -C /var/www/moodle_thsti
+```
+
+To update later, repeat the same commands and then run the upgrade/purge commands from step 8.
 
 ## 4. moodledata (outside the webroot)
 

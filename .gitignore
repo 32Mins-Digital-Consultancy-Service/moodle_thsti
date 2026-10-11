@@ -29,3 +29,4 @@ Thumbs.db
 /behat.yml
 /.phpunit.result.cache
 Untitled-*.txt
+*.ovpn
