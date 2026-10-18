@@ -23,7 +23,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2025052550;
+$plugin->version   = 2025052551;
 $plugin->requires  = 2025041400;
 $plugin->component = 'theme_lambda2';
 $plugin->release = '2.3.03';
