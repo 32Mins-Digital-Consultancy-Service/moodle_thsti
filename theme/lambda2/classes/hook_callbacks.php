@@ -34,6 +34,9 @@ class hook_callbacks {
     /** Path of the custom learner dashboard. */
     const STUDENT_DASHBOARD = '/my/studentdashboard.php';
 
+    /** Path of the custom course overview page. */
+    const COURSE_OVERVIEW = '/course/course_overview.php';
+
     /**
      * Is this user a learner (should use the student dashboard)?
      *
@@ -92,16 +95,29 @@ class hook_callbacks {
      * @param \core\hook\output\before_http_headers $hook
      */
     public static function before_http_headers(\core\hook\output\before_http_headers $hook): void {
-        global $PAGE;
+        global $PAGE, $SESSION;
 
-        if (during_initial_install() || !isloggedin() || CLI_SCRIPT || AJAX_SCRIPT) {
+        if (during_initial_install() || !isloggedin() || isguestuser() || CLI_SCRIPT || AJAX_SCRIPT) {
             return;
         }
-        if ($PAGE->pagetype !== 'my-index') {
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET' || !self::is_student()) {
             return;
         }
-        if (self::is_student()) {
+
+        if ($PAGE->pagetype === 'my-index') {
             redirect(new moodle_url(self::STUDENT_DASHBOARD));
+        }
+
+        // Opening a course (or its enrolment page) for the first time in this session shows the
+        // course overview page first. course/course_overview.php marks the course as seen, so the
+        // "Continue Learning" / "Enrol" buttons and in-course navigation are not redirected again.
+        $courseid = (int)($PAGE->course->id ?? 0);
+        $iscourseentry = (strpos($PAGE->pagetype, 'course-view-') === 0
+                && optional_param('section', null, PARAM_INT) === null
+                && optional_param('sectionid', null, PARAM_INT) === null)
+            || $PAGE->pagetype === 'enrol-index';
+        if ($iscourseentry && $courseid && $courseid != SITEID && empty($SESSION->thsti_overview_seen[$courseid])) {
+            redirect(new moodle_url(self::COURSE_OVERVIEW, ['id' => $courseid]));
         }
     }
 }

@@ -31,6 +31,8 @@ require_once($CFG->libdir . '/completionlib.php');
 require_once($CFG->libdir . '/enrollib.php');
 require_once($CFG->libdir . '/badgeslib.php');
 
+use theme_lambda2\thsti_ui;
+
 require_login(null, false);
 if (isguestuser()) {
     redirect(new moodle_url('/login/index.php'));
@@ -45,34 +47,16 @@ $PAGE->set_title(get_string('myhome'));
 $userid = (int)$USER->id;
 $now = time();
 $dbman = $DB->get_manager();
-$assets = $CFG->wwwroot . '/theme/lambda2/pix/assets';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Course card image: the course's own image, else one of the theme's stock images. */
-function thsti_sd_course_image(stdClass $course): string {
-    global $CFG;
-    static $fallback = 0;
-    $context = context_course::instance($course->id);
-    $files = get_file_storage()->get_area_files($context->id, 'course', 'overviewfiles', 0, 'sortorder', false);
-    foreach ($files as $file) {
-        if ($file->is_valid_image()) {
-            return moodle_url::make_pluginfile_url($file->get_contextid(), $file->get_component(),
-                $file->get_filearea(), null, $file->get_filepath(), $file->get_filename())->out(false);
-        }
-    }
-    $fallback = $fallback % 3 + 1;
-    return $CFG->wwwroot . '/theme/lambda2/pix/assets/course-' . $fallback . '.jpg';
-}
-
-/** Course card markup. $meta is optional pre-escaped HTML under the title. */
+/** Course card markup (links to the course overview page). $meta is optional pre-escaped HTML under the title. */
 function thsti_sd_card(stdClass $course, string $meta = '', string $class = ''): string {
-    $url = (new moodle_url('/course/view.php', ['id' => $course->id]))->out(false);
     $name = format_string($course->fullname, true, ['context' => context_course::instance($course->id)]);
-    return '<a class="ccard ' . $class . '" href="' . s($url) . '">'
-         . '<span class="ccard-img"><img src="' . s(thsti_sd_course_image($course)) . '" alt="" loading="lazy"></span>'
+    return '<a class="ccard ' . $class . '" href="' . s(thsti_ui::overview_url($course->id)) . '">'
+         . '<span class="ccard-img"><img src="' . s(thsti_ui::course_image($course)) . '" alt="" loading="lazy"></span>'
          . '<span class="ccard-body"><span class="ccard-title">' . $name . '</span>' . $meta . '</span></a>';
 }
 
@@ -268,17 +252,10 @@ $announcements = $DB->get_records_sql("
      WHERE f.type = 'news' AND f.course $insql
   ORDER BY d.timemodified DESC", $inparams, 0, 3);
 
-$unread = $DB->count_records_select('notifications', 'useridto = :uid AND timeread IS NULL', ['uid' => $userid]);
 
 // ---------------------------------------------------------------------------
 // Template data
 // ---------------------------------------------------------------------------
-$fullname = fullname($USER);
-$userpic = (new user_picture($USER))->get_url($PAGE)->out(false);
-$searchcourses = array_values(array_map(fn($c) => [
-    'name' => format_string($c->fullname),
-    'url' => (new moodle_url('/course/view.php', ['id' => $c->id]))->out(false),
-], $courses));
 
 $u = fn(string $path, array $params = []) => s((new moodle_url($path, $params))->out(false));
 
@@ -311,83 +288,18 @@ header('Content-Type: text/html; charset=utf-8');
 <!DOCTYPE html>
 <html lang="<?php echo s(current_language()); ?>">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard | BRIC-THSTI LMS</title>
-<link rel="icon" href="<?php echo s($OUTPUT->favicon()->out(false)); ?>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<?php echo thsti_ui::head('Dashboard'); ?>
 <style>
-:root {
-    --navy: #102A5C;
-    --ink: #111827;
-    --body: #374151;
-    --muted: #6B7280;
-    --line: #E5E7EB;
-    --page: #F3F4F6;
-    --soft: #F5F6F8;
-    --yellow: #FFC72C;
-    --green: #7AC943;
-    --teal: #2E7D9A;
-    --radius: 10px;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: 'Manrope', 'Segoe UI', Tahoma, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; }
-a { color: inherit; text-decoration: none; }
-img { max-width: 100%; }
-
-/* Sidebar */
-.sidebar { position: fixed; inset: 0 auto 0 0; width: 220px; background: #fff; border-right: 1px solid var(--line);
-    padding: 26px 20px; overflow-y: auto; z-index: 50; transition: transform .25s ease; }
-.brand { display: flex; align-items: center; gap: 6px; margin-bottom: 44px; }
-.brand img { height: 26px; width: auto; }
-.menu-label { font-size: 10px; letter-spacing: .6px; color: var(--muted); font-weight: 600; margin: 0 0 12px 4px; }
-.menu a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px; color: var(--body);
-    font-size: 13px; font-weight: 500; margin-bottom: 6px; transition: background .2s; }
-.menu a svg { width: 17px; height: 17px; flex: 0 0 17px; }
-.menu a:hover { background: var(--soft); }
-.menu a.active { background: var(--soft); color: var(--navy); font-weight: 700; box-shadow: inset 0 0 0 1px var(--line); }
-
-/* Main + topbar */
-.main { margin-left: 220px; padding: 18px 26px 40px; min-height: 100vh; }
-.topbar { display: flex; align-items: center; gap: 18px; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid #D1D5DB; }
-.hamburger { display: none; background: none; border: 0; cursor: pointer; color: var(--ink); }
-.search { position: relative; flex: 1; }
-.search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink); }
-.search input { width: 100%; height: 40px; border: 0; border-radius: 999px; background: #fff; padding: 0 16px 0 40px;
-    font: inherit; font-size: 13px; box-shadow: 0 1px 3px rgba(0,0,0,.05); outline: none; }
-.search input:focus { box-shadow: 0 0 0 2px rgba(16,42,92,.2); }
-.search-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #fff; border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.12); overflow: hidden; z-index: 60; display: none; }
-.search-results a, .search-results div { display: block; padding: 10px 16px; font-size: 13px; border-bottom: 1px solid var(--soft); }
-.search-results a:hover { background: var(--soft); }
-.icon-btn { position: relative; display: inline-flex; color: var(--ink); background: none; border: 0; cursor: pointer; }
-.icon-btn .dot { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: #EF4444; border: 2px solid var(--page); }
-.user { position: relative; }
-.user-btn { display: flex; align-items: center; gap: 6px; background: none; border: 0; cursor: pointer; }
-.user-btn img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); }
-.user-menu { position: absolute; right: 0; top: calc(100% + 10px); width: 220px; background: #fff; border-radius: 8px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 16px; display: none; z-index: 60; }
-.user-menu.open, .search-results.open { display: block; }
-.user-menu .nm { font-weight: 700; font-size: 14px; }
-.user-menu .em { font-size: 12px; color: var(--muted); margin-bottom: 12px; word-break: break-all; }
-.user-menu hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
-.user-menu a { display: block; font-size: 13px; color: var(--body); padding: 5px 0; }
-.user-menu a:hover { color: var(--navy); }
-
 /* Layout */
-.grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
 .col { display: flex; flex-direction: column; gap: 0; }
-.right { gap: 12px; }
+.right { gap: 14px; }
 .section { padding: 4px 0 16px; border-bottom: 1px solid #D1D5DB; margin-bottom: 14px; }
 .section:last-child { border-bottom: 0; }
 .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .sec-head h2 { font-size: 15px; font-weight: 700; }
 .see-all { font-size: 11px; font-weight: 700; color: var(--navy); }
 .see-all:hover { text-decoration: underline; }
-.panel { background: #fff; border-radius: var(--radius); padding: 14px 14px 16px; border: 1px solid var(--line); }
-.panel h2 { font-size: 15px; font-weight: 700; }
 
 /* Course cards */
 .cards { display: grid; gap: 10px; }
@@ -403,9 +315,6 @@ img { max-width: 100%; }
 .ccard-title { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.35; display: -webkit-box;
     -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cards.two .ccard-title { font-size: 15px; min-height: 2.7em; }
-.bar { height: 6px; background: #EEF0F3; border-radius: 4px; overflow: hidden; margin-top: auto; }
-.bar span { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, var(--teal), var(--green));
-    transition: width .8s ease; }
 .ccard-meta { font-size: 10px; color: var(--muted); }
 
 /* Badges */
@@ -420,58 +329,51 @@ img { max-width: 100%; }
 .badge.lock .badge-img { background: #fff; box-shadow: inset 0 0 0 3px #111827, inset 0 0 0 7px #fff, inset 0 0 0 8px #9CA3AF, 0 2px 6px rgba(0,0,0,.12); }
 
 /* Quick insights */
-.insights { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
-.ins { border-radius: 4px; color: #fff; text-align: center; padding: 8px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.ins .ic { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; }
-.ins .v { font-size: 15px; font-weight: 700; }
-.ins .l { font-size: 8px; line-height: 1.15; }
+.insights { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.ins { border-radius: 6px; color: #fff; text-align: center; padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.ins .ic { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; }
+.ins .v { font-size: 22px; font-weight: 800; line-height: 1.1; }
+.ins .l { font-size: 11px; line-height: 1.25; }
 .ins.c1 { background: #0F2652; } .ins.c2 { background: #B5651D; } .ins.c3 { background: #16A34A; } .ins.c4 { background: #0B6FB8; }
 
 /* Progress donut */
 .prog-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .prog-head select { border: 1px solid var(--line); background: var(--soft); border-radius: 6px; padding: 7px 8px; font: inherit;
-    font-size: 11.5px; color: var(--muted); max-width: 140px; }
-.donut { position: relative; width: 170px; height: 170px; margin: 18px auto 4px; }
+    font-size: 13px; color: var(--muted); max-width: 180px; }
+.donut { position: relative; width: 230px; height: 230px; margin: 22px auto 8px; }
 .donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .donut-txt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.donut-txt .p { font-size: 27px; font-weight: 800; color: #16A34A; }
-.donut-txt .p small { font-size: 14px; }
-.donut-txt .c { font-size: 10px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+.donut-txt .p { font-size: 36px; font-weight: 800; color: #16A34A; }
+.donut-txt .p small { font-size: 18px; }
+.donut-txt .c { font-size: 13px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
 
 /* Points chart */
 .pts-head { display: flex; justify-content: space-between; align-items: center; }
-.btn-yellow { background: var(--yellow); color: var(--ink); font-weight: 700; font-size: 11px; padding: 7px 12px; border-radius: 5px;
+.btn-yellow { background: var(--yellow); color: var(--ink); font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 6px;
     display: inline-flex; align-items: center; gap: 6px; }
 .btn-yellow:hover { background: #F2B807; }
-.pts-row { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 6px; flex-wrap: wrap; }
-.pts-row .big { font-size: 15px; font-weight: 800; }
-.pts-row .delta { font-size: 9px; color: #16A34A; font-weight: 600; }
+.pts-row { display: flex; align-items: baseline; gap: 10px; margin: 16px 0 10px; flex-wrap: wrap; }
+.pts-row .big { font-size: 22px; font-weight: 800; }
+.pts-row .delta { font-size: 12px; color: #16A34A; font-weight: 600; }
 .pts-row .delta.down { color: #DC2626; }
-.pts-row .range { margin-left: auto; font-size: 10px; color: var(--body); }
+.pts-row .range { margin-left: auto; font-size: 12px; color: var(--body); }
 .chart svg { width: 100%; height: auto; display: block; }
-.chart .lbls { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); margin-top: 4px; }
-.legend { display: flex; gap: 16px; font-size: 9px; color: var(--muted); margin-top: 10px; }
-.legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
+.chart .lbls { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.legend { display: flex; gap: 18px; font-size: 12px; color: var(--muted); margin-top: 12px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 
 /* Announcements */
-.ann-asof { font-size: 9px; color: var(--muted); margin: 2px 0 10px; }
+.ann-asof { font-size: 12px; color: var(--muted); margin: 2px 0 12px; }
 .ann { padding: 6px 0 10px; }
-.ann .d { font-size: 13px; font-weight: 600; }
-.ann .t { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.ann .d { font-size: 15px; font-weight: 700; }
+.ann .t { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.55; margin-top: 3px; }
 .ann a.t:hover { color: var(--navy); }
-
-.empty { background: #fff; border: 1px dashed #D1D5DB; border-radius: 8px; padding: 22px 14px; text-align: center; color: var(--muted); font-size: 12.5px; grid-column: 1 / -1; }
-.empty a { color: var(--navy); font-weight: 700; text-decoration: underline; }
 
 @media (max-width: 1200px) {
     .grid { grid-template-columns: 1fr; }
     .right { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 }
 @media (max-width: 860px) {
-    .sidebar { transform: translateX(-100%); box-shadow: 0 0 30px rgba(0,0,0,.15); }
-    .sidebar.open { transform: none; }
-    .main { margin-left: 0; padding: 14px 16px 30px; }
-    .hamburger { display: inline-flex; }
     .cards.three { grid-template-columns: repeat(2, 1fr); }
     .badges { grid-template-columns: repeat(3, 1fr); }
     .right { grid-template-columns: 1fr; }
@@ -484,52 +386,10 @@ img { max-width: 100%; }
 </head>
 <body>
 
-<aside class="sidebar" id="sidebar">
-    <a class="brand" href="<?php echo s($CFG->wwwroot); ?>/">
-        <img src="<?php echo s($assets); ?>/bric.png" alt="BRIC">
-        <img src="<?php echo s($assets); ?>/thsti.jpg" alt="THSTI">
-    </a>
-    <div class="menu-label">MENU</div>
-    <nav class="menu">
-        <a class="active" href="<?php echo $u('/my/studentdashboard.php'); ?>"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 10v4h2v-4H7zm4-6v10h2V7h-2zm4 3v7h2v-7h-2z"/></svg>Dashboard</a>
-        <a href="<?php echo $u('/my/courses.php'); ?>"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg>Courses</a>
-        <a href="<?php echo $u('/user/files.php'); ?>"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5z"/></svg>Documents</a>
-        <a href="<?php echo $u('/message/output/popup/notifications.php'); ?>"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1-4.47 18.95L2 22l1.07-5.4A10 10 0 0 1 12 2zm-4 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>Alerts</a>
-        <a href="<?php echo $u('/calendar/view.php', ['view' => 'month']); ?>"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm-2 8v10h14V10H5z"/></svg>Schedule</a>
-        <a href="<?php echo $u('/user/preferences.php'); ?>"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.4L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Settings</a>
-        <a href="<?php echo s($CFG->wwwroot); ?>/#faq"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm6 13v2h2v-2h-2zm1-9a3.5 3.5 0 0 0-3.5 3.5h2A1.5 1.5 0 1 1 12 11a1 1 0 0 0-1 1v2h2v-1.2A3.5 3.5 0 0 0 12 6z"/></svg>Help</a>
-    </nav>
-</aside>
+<?php echo thsti_ui::sidebar('dashboard'); ?>
 
 <main class="main">
-    <header class="topbar">
-        <button class="hamburger" id="menuBtn" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
-        <form class="search" action="<?php echo $u('/course/search.php'); ?>" method="get" role="search">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>
-            <input type="search" name="search" id="courseSearch" placeholder="Search for Courses" autocomplete="off" aria-label="Search for courses">
-            <div class="search-results" id="searchResults"></div>
-        </form>
-        <a class="icon-btn" href="<?php echo $u('/message/output/popup/notifications.php'); ?>" aria-label="Notifications">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
-            <?php if ($unread) : ?><span class="dot"></span><?php endif; ?>
-        </a>
-        <div class="user">
-            <button class="user-btn" id="userBtn" aria-haspopup="true" aria-expanded="false">
-                <img src="<?php echo s($userpic); ?>" alt="">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="user-menu" id="userMenu">
-                <div class="nm"><?php echo s($fullname); ?></div>
-                <div class="em"><?php echo s($USER->email); ?></div>
-                <hr>
-                <a href="<?php echo $u('/user/profile.php', ['id' => $userid]); ?>">Profile</a>
-                <a href="<?php echo $u('/grade/report/overview/index.php'); ?>">Reports</a>
-                <a href="<?php echo $u('/user/preferences.php'); ?>">Preferences</a>
-                <hr>
-                <a href="<?php echo $u('/login/logout.php', ['sesskey' => sesskey()]); ?>">Log out</a>
-            </div>
-        </div>
-    </header>
+    <?php echo thsti_ui::topbar(); ?>
 
     <div class="grid">
         <!-- LEFT -->
@@ -616,10 +476,10 @@ img { max-width: 100%; }
             <div class="panel">
                 <h2>Quick Insights</h2>
                 <div class="insights">
-                    <div class="ins c1"><span class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M6 2h12v2l-5 8 5 8v2H6v-2l5-8-5-8V2z"/></svg></span><span class="v"><?php echo $hours; ?></span><span class="l">Hours Spent<br>on Courses</span></div>
-                    <div class="ins c2"><span class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span><span class="v"><?php echo str_pad((string)count($inprogress), 2, '0', STR_PAD_LEFT); ?></span><span class="l">Courses<br>in Progress</span></div>
-                    <div class="ins c3"><span class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><polyline points="5 12 10 17 19 7"/></svg></span><span class="v"><?php echo str_pad((string)count($completed), 2, '0', STR_PAD_LEFT); ?></span><span class="l">Courses<br>Completed</span></div>
-                    <div class="ins c4"><span class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7.3L12 17.8 5.8 21.5l1.6-7.3L2 9.5l7.1-.6L12 2z"/></svg></span><span class="v"><?php echo str_pad((string)$certificates, 2, '0', STR_PAD_LEFT); ?></span><span class="l">Certificates<br>Earned</span></div>
+                    <div class="ins c1"><span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><path d="M6 2h12v2l-5 8 5 8v2H6v-2l5-8-5-8V2z"/></svg></span><span class="v"><?php echo $hours; ?></span><span class="l">Hours Spent<br>on Courses</span></div>
+                    <div class="ins c2"><span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span><span class="v"><?php echo str_pad((string)count($inprogress), 2, '0', STR_PAD_LEFT); ?></span><span class="l">Courses<br>in Progress</span></div>
+                    <div class="ins c3"><span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><polyline points="5 12 10 17 19 7"/></svg></span><span class="v"><?php echo str_pad((string)count($completed), 2, '0', STR_PAD_LEFT); ?></span><span class="l">Courses<br>Completed</span></div>
+                    <div class="ins c4"><span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7.3L12 17.8 5.8 21.5l1.6-7.3L2 9.5l7.1-.6L12 2z"/></svg></span><span class="v"><?php echo str_pad((string)$certificates, 2, '0', STR_PAD_LEFT); ?></span><span class="l">Certificates<br>Earned</span></div>
                 </div>
             </div>
 
@@ -658,13 +518,13 @@ img { max-width: 100%; }
                     <span class="range">From <?php echo s($rangelabel); ?></span>
                 </div>
                 <div class="chart">
-                    <svg viewBox="0 0 <?php echo $chartw; ?> <?php echo $charth; ?>" preserveAspectRatio="none" aria-label="Points per day, last 6 days compared with last week">
+                    <svg viewBox="0 0 <?php echo $chartw; ?> <?php echo $charth; ?>" preserveAspectRatio="none" style="height:150px" aria-label="Points per day, last 6 days compared with last week">
                         <?php for ($g = 1; $g <= 3; $g++) : $gy = round($g * $charth / 4); ?>
                             <line x1="0" y1="<?php echo $gy; ?>" x2="<?php echo $chartw; ?>" y2="<?php echo $gy; ?>" stroke="#E5E7EB" stroke-dasharray="3 3"/>
                         <?php endfor; ?>
                         <line x1="0" y1="<?php echo $charth - 1; ?>" x2="<?php echo $chartw; ?>" y2="<?php echo $charth - 1; ?>" stroke="#D1D5DB"/>
-                        <polyline points="<?php echo $points($lastweek); ?>" fill="none" stroke="#3E7FA0" stroke-width="2.5" stroke-linejoin="round"/>
-                        <polyline points="<?php echo $points($thisweek); ?>" fill="none" stroke="#7AC943" stroke-width="2.5" stroke-linejoin="round"/>
+                        <polyline points="<?php echo $points($lastweek); ?>" fill="none" stroke="#3E7FA0" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+                        <polyline points="<?php echo $points($thisweek); ?>" fill="none" stroke="#7AC943" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
                     </svg>
                     <div class="lbls"><?php foreach ($labels as $l) { echo '<span>' . s($l) . '</span>'; } ?></div>
                 </div>
@@ -694,11 +554,6 @@ img { max-width: 100%; }
 
 <script>
 (function() {
-    // Progress bars.
-    document.querySelectorAll('.bar span[data-w]').forEach(function(el) {
-        requestAnimationFrame(function() { el.style.width = el.dataset.w + '%'; });
-    });
-
     // Donut.
     var C = <?php echo json_encode(round($ringc, 3)); ?>;
     var overall = <?php echo json_encode($overallpercent); ?>;
@@ -724,44 +579,8 @@ img { max-width: 100%; }
         else { setDonut(perCourse[i].pct, 'of this course<br>completed'); }
     });
 
-    // Sidebar (mobile).
-    var sidebar = document.getElementById('sidebar');
-    document.getElementById('menuBtn').addEventListener('click', function(e) {
-        e.stopPropagation();
-        sidebar.classList.toggle('open');
-    });
-
-    // User dropdown.
-    var userBtn = document.getElementById('userBtn'), userMenu = document.getElementById('userMenu');
-    userBtn.addEventListener('click', function(e) {
-        e.stopPropagation();
-        var open = userMenu.classList.toggle('open');
-        userBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-
-    // Search (enrolled courses as you type; Enter searches the whole catalogue).
-    var courses = <?php echo json_encode($searchcourses); ?>;
-    var input = document.getElementById('courseSearch'), results = document.getElementById('searchResults');
-    function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
-    input.addEventListener('input', function() {
-        var q = this.value.trim().toLowerCase();
-        if (q.length < 2) { results.classList.remove('open'); return; }
-        var hits = courses.filter(function(c) { return c.name.toLowerCase().indexOf(q) !== -1; }).slice(0, 6);
-        results.innerHTML = hits.length
-            ? hits.map(function(c) { return '<a href="' + esc(c.url) + '">' + esc(c.name) + '</a>'; }).join('')
-            : '<div>Press Enter to search all courses</div>';
-        results.classList.add('open');
-    });
-
-    document.addEventListener('click', function(e) {
-        if (!e.target.closest('.user')) { userMenu.classList.remove('open'); userBtn.setAttribute('aria-expanded', 'false'); }
-        if (!e.target.closest('.search')) { results.classList.remove('open'); }
-        if (!e.target.closest('.sidebar')) { sidebar.classList.remove('open'); }
-    });
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') { userMenu.classList.remove('open'); results.classList.remove('open'); sidebar.classList.remove('open'); }
-    });
 })();
 </script>
+<?php echo thsti_ui::script(); ?>
 </body>
 </html>

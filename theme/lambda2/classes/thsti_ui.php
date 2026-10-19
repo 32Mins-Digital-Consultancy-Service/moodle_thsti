@@ -1,0 +1,206 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace theme_lambda2;
+
+use moodle_url;
+use stdClass;
+
+/**
+ * Shared shell (head, sidebar, top bar, scripts) for the BRIC-THSTI learner pages:
+ * my/studentdashboard.php and course/course_overview.php.
+ *
+ * @package   theme_lambda2
+ * @copyright 2026 32Mins Digital Consultancy Services
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class thsti_ui {
+
+    /** URL of a learner page. */
+    public static function url(string $path, array $params = []): string {
+        return (new moodle_url($path, $params))->out(false);
+    }
+
+    /** Where "Dashboard" points for the current user. */
+    public static function dashboard_url(): string {
+        return hook_callbacks::is_student() ? self::url(hook_callbacks::STUDENT_DASHBOARD) : self::url('/my/');
+    }
+
+    /** Course overview page URL. */
+    public static function overview_url(int $courseid): string {
+        return self::url('/course/course_overview.php', ['id' => $courseid]);
+    }
+
+    /** Course image: the course's own image, else one of the theme's stock images (fixed per course). */
+    public static function course_image(stdClass $course): string {
+        global $CFG;
+        $context = \context_course::instance($course->id);
+        $files = get_file_storage()->get_area_files($context->id, 'course', 'overviewfiles', 0, 'sortorder', false);
+        foreach ($files as $file) {
+            if ($file->is_valid_image()) {
+                return moodle_url::make_pluginfile_url($file->get_contextid(), $file->get_component(),
+                    $file->get_filearea(), null, $file->get_filepath(), $file->get_filename())->out(false);
+            }
+        }
+        return $CFG->wwwroot . '/theme/lambda2/pix/assets/course-' . ($course->id % 3 + 1) . '.jpg';
+    }
+
+    /** Course title with the part before " (" in bold, as in the design ("PROTECT (Program ...)"). */
+    public static function course_title_html(string $fullname): string {
+        $name = format_string($fullname);
+        $pos = strpos($name, ' (');
+        if ($pos === false) {
+            return '<strong>' . $name . '</strong>';
+        }
+        return '<strong>' . substr($name, 0, $pos) . '</strong>' . substr($name, $pos);
+    }
+
+    /** <head> contents: meta, title, favicon, font and the shared CSS. */
+    public static function head(string $title): string {
+        global $OUTPUT;
+        return '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<title>' . s($title) . ' | BRIC-THSTI LMS</title>'
+            . '<link rel="icon" href="' . s($OUTPUT->favicon()->out(false)) . '">'
+            . '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+            . '<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">'
+            . '<style>' . self::CSS . '</style>';
+    }
+
+    /** Left sidebar. $active: dashboard|courses|documents|alerts|schedule|settings|help. */
+    public static function sidebar(string $active): string {
+        global $CFG;
+        $assets = $CFG->wwwroot . '/theme/lambda2/pix/assets';
+        $items = [
+            'dashboard' => ['Dashboard', self::dashboard_url(), '<path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 10v4h2v-4H7zm4-6v10h2V7h-2zm4 3v7h2v-7h-2z"/>'],
+            'courses' => ['Courses', self::url('/my/courses.php'), '<path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/>'],
+            'documents' => ['Documents', self::url('/user/files.php'), '<path d="M3 5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5z"/>'],
+            'alerts' => ['Alerts', self::url('/message/output/popup/notifications.php'), '<path d="M12 2a10 10 0 1 1-4.47 18.95L2 22l1.07-5.4A10 10 0 0 1 12 2zm-4 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>'],
+            'schedule' => ['Schedule', self::url('/calendar/view.php', ['view' => 'month']), '<path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm-2 8v10h14V10H5z"/>'],
+            'settings' => ['Settings', self::url('/user/preferences.php'), '<path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.4L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>'],
+            'help' => ['Help', $CFG->wwwroot . '/#faq', '<path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm6 13v2h2v-2h-2zm1-9a3.5 3.5 0 0 0-3.5 3.5h2A1.5 1.5 0 1 1 12 11a1 1 0 0 0-1 1v2h2v-1.2A3.5 3.5 0 0 0 12 6z"/>'],
+        ];
+        $html = '<aside class="sidebar" id="sidebar"><a class="brand" href="' . s($CFG->wwwroot) . '/">'
+            . '<img src="' . s($assets) . '/bric.png" alt="BRIC"><img src="' . s($assets) . '/thsti.jpg" alt="THSTI"></a>'
+            . '<div class="menu-label">MENU</div><nav class="menu">';
+        foreach ($items as $key => [$label, $href, $icon]) {
+            $html .= '<a' . ($key === $active ? ' class="active" aria-current="page"' : '') . ' href="' . s($href) . '">'
+                . '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' . $icon . '</svg>' . $label . '</a>';
+        }
+        return $html . '</nav></aside>';
+    }
+
+    /** Top bar: menu button (mobile), course search, notifications bell, user menu. */
+    public static function topbar(): string {
+        global $USER, $DB, $PAGE;
+        $unread = $DB->count_records_select('notifications', 'useridto = :uid AND timeread IS NULL', ['uid' => $USER->id]);
+        $pic = (new \user_picture($USER))->get_url($PAGE)->out(false);
+        return '<header class="topbar">'
+            . '<button class="hamburger" id="menuBtn" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>'
+            . '<form class="search" action="' . s(self::url('/course/search.php')) . '" method="get" role="search">'
+            . '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>'
+            . '<input type="search" name="search" id="courseSearch" placeholder="Search for Courses" autocomplete="off" aria-label="Search for courses">'
+            . '<div class="search-results" id="searchResults"></div></form>'
+            . '<a class="icon-btn" href="' . s(self::url('/message/output/popup/notifications.php')) . '" aria-label="Notifications">'
+            . '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>'
+            . ($unread ? '<span class="dot"></span>' : '') . '</a>'
+            . '<div class="user"><button class="user-btn" id="userBtn" aria-haspopup="true" aria-expanded="false">'
+            . '<img src="' . s($pic) . '" alt=""><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg></button>'
+            . '<div class="user-menu" id="userMenu"><div class="nm">' . s(fullname($USER)) . '</div><div class="em">' . s($USER->email) . '</div><hr>'
+            . '<a href="' . s(self::url('/user/profile.php', ['id' => $USER->id])) . '">Profile</a>'
+            . '<a href="' . s(self::url('/grade/report/overview/index.php')) . '">Reports</a>'
+            . '<a href="' . s(self::url('/user/preferences.php')) . '">Preferences</a><hr>'
+            . '<a href="' . s(self::url('/login/logout.php', ['sesskey' => sesskey()])) . '">Log out</a></div></div>'
+            . '</header>';
+    }
+
+    /** Shared script: mobile sidebar, user menu, as-you-type search over the user's courses. */
+    public static function script(): string {
+        global $USER;
+        $courses = [];
+        foreach (enrol_get_users_courses($USER->id, true) as $c) {
+            if ($c->id != SITEID) {
+                $courses[] = ['name' => format_string($c->fullname), 'url' => self::overview_url($c->id)];
+            }
+        }
+        return '<script>(function(){'
+            . 'var sidebar=document.getElementById("sidebar"),userBtn=document.getElementById("userBtn"),userMenu=document.getElementById("userMenu");'
+            . 'document.getElementById("menuBtn").addEventListener("click",function(e){e.stopPropagation();sidebar.classList.toggle("open");});'
+            . 'userBtn.addEventListener("click",function(e){e.stopPropagation();var o=userMenu.classList.toggle("open");userBtn.setAttribute("aria-expanded",o?"true":"false");});'
+            . 'var courses=' . json_encode($courses) . ',input=document.getElementById("courseSearch"),results=document.getElementById("searchResults");'
+            . 'function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML;}'
+            . 'input.addEventListener("input",function(){var q=this.value.trim().toLowerCase();if(q.length<2){results.classList.remove("open");return;}'
+            . 'var hits=courses.filter(function(c){return c.name.toLowerCase().indexOf(q)!==-1;}).slice(0,6);'
+            . 'results.innerHTML=hits.length?hits.map(function(c){return\'<a href="\'+esc(c.url)+\'">\'+esc(c.name)+"</a>";}).join(""):"<div>Press Enter to search all courses</div>";'
+            . 'results.classList.add("open");});'
+            . 'document.addEventListener("click",function(e){if(!e.target.closest(".user")){userMenu.classList.remove("open");userBtn.setAttribute("aria-expanded","false");}'
+            . 'if(!e.target.closest(".search")){results.classList.remove("open");}if(!e.target.closest(".sidebar")){sidebar.classList.remove("open");}});'
+            . 'document.addEventListener("keydown",function(e){if(e.key==="Escape"){userMenu.classList.remove("open");results.classList.remove("open");sidebar.classList.remove("open");}});'
+            . 'document.querySelectorAll(".bar span[data-w]").forEach(function(el){requestAnimationFrame(function(){el.style.width=el.dataset.w+"%";});});'
+            . '})();</script>';
+    }
+
+    /** Shared CSS for the shell and common components. */
+    const CSS = <<<'CSS'
+:root { --navy:#102A5C; --ink:#111827; --body:#374151; --muted:#6B7280; --line:#E5E7EB; --page:#F3F4F6; --soft:#F5F6F8;
+    --yellow:#FFC72C; --green:#7AC943; --teal:#2E7D9A; --radius:10px; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Manrope','Segoe UI',Tahoma,sans-serif; background:var(--page); color:var(--ink); font-size:14px; }
+a { color:inherit; text-decoration:none; }
+img { max-width:100%; }
+.sidebar { position:fixed; inset:0 auto 0 0; width:220px; background:#fff; border-right:1px solid var(--line); padding:26px 20px; overflow-y:auto; z-index:50; transition:transform .25s ease; }
+.brand { display:flex; align-items:center; gap:6px; margin-bottom:44px; }
+.brand img { height:26px; width:auto; }
+.menu-label { font-size:10px; letter-spacing:.6px; color:var(--muted); font-weight:600; margin:0 0 12px 4px; }
+.menu a { display:flex; align-items:center; gap:12px; padding:9px 12px; border-radius:8px; color:var(--body); font-size:13px; font-weight:500; margin-bottom:6px; transition:background .2s; }
+.menu a svg { width:17px; height:17px; flex:0 0 17px; }
+.menu a:hover { background:var(--soft); }
+.menu a.active { background:var(--soft); color:var(--navy); font-weight:700; box-shadow:inset 0 0 0 1px var(--line); }
+.main { margin-left:220px; padding:18px 26px 40px; min-height:100vh; }
+.topbar { display:flex; align-items:center; gap:18px; padding-bottom:16px; margin-bottom:18px; border-bottom:1px solid #D1D5DB; }
+.hamburger { display:none; background:none; border:0; cursor:pointer; color:var(--ink); }
+.search { position:relative; flex:1; }
+.search svg { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--ink); }
+.search input { width:100%; height:40px; border:0; border-radius:999px; background:#fff; padding:0 16px 0 40px; font:inherit; font-size:13px; box-shadow:0 1px 3px rgba(0,0,0,.05); outline:none; }
+.search input:focus { box-shadow:0 0 0 2px rgba(16,42,92,.2); }
+.search-results { position:absolute; top:calc(100% + 6px); left:0; right:0; background:#fff; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.12); overflow:hidden; z-index:60; display:none; }
+.search-results a, .search-results div { display:block; padding:10px 16px; font-size:13px; border-bottom:1px solid var(--soft); }
+.search-results a:hover { background:var(--soft); }
+.icon-btn { position:relative; display:inline-flex; color:var(--ink); }
+.icon-btn .dot { position:absolute; top:-2px; right:-2px; width:8px; height:8px; border-radius:50%; background:#EF4444; border:2px solid var(--page); }
+.user { position:relative; }
+.user-btn { display:flex; align-items:center; gap:6px; background:none; border:0; cursor:pointer; }
+.user-btn img { width:30px; height:30px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
+.user-menu { position:absolute; right:0; top:calc(100% + 10px); width:220px; background:#fff; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.14); padding:16px; display:none; z-index:60; }
+.user-menu.open, .search-results.open { display:block; }
+.user-menu .nm { font-weight:700; font-size:14px; }
+.user-menu .em { font-size:12px; color:var(--muted); margin-bottom:12px; word-break:break-all; }
+.user-menu hr { border:0; border-top:1px solid var(--line); margin:10px 0; }
+.user-menu a { display:block; font-size:13px; color:var(--body); padding:5px 0; }
+.user-menu a:hover { color:var(--navy); }
+.panel { background:#fff; border-radius:var(--radius); padding:16px 18px 18px; border:1px solid var(--line); }
+.panel h2 { font-size:16px; font-weight:700; }
+.bar { height:6px; background:#EEF0F3; border-radius:4px; overflow:hidden; }
+.bar span { display:block; height:100%; width:0; border-radius:4px; background:linear-gradient(90deg,var(--teal),var(--green)); transition:width .8s ease; }
+.empty { background:#fff; border:1px dashed #D1D5DB; border-radius:8px; padding:22px 14px; text-align:center; color:var(--muted); font-size:12.5px; grid-column:1 / -1; }
+.empty a { color:var(--navy); font-weight:700; text-decoration:underline; }
+@media (max-width:860px) {
+    .sidebar { transform:translateX(-100%); box-shadow:0 0 30px rgba(0,0,0,.15); }
+    .sidebar.open { transform:none; }
+    .main { margin-left:0; padding:14px 16px 30px; }
+    .hamburger { display:inline-flex; }
+}
+CSS;
+}
