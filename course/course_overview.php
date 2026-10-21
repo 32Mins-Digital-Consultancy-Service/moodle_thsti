@@ -129,6 +129,12 @@ $skills = [];
 if (!empty($custom['skills'])) {
     $skills = array_values(array_filter(array_map('trim', preg_split('/[,\n]+/', strip_tags((string)$custom['skills'])))));
 }
+if (!$skills && core_tag_tag::is_enabled('core', 'course')) {
+    // Fallback: the course's tags.
+    $skills = array_values(array_map(fn($t) => $t->get_display_name(false),
+        core_tag_tag::get_item_tags('core', 'course', $course->id)));
+}
+$caneditcourse = has_capability('moodle/course:update', $context);
 
 // Ratings (tool_courserating plugin, if installed).
 $rating = null;
@@ -353,12 +359,18 @@ a.item:hover { background: var(--soft); color: var(--navy); }
         </div>
 
         <div class="stack">
-            <?php if ($skills) : ?>
-                <section class="panel">
-                    <h2>Skills</h2>
+            <section class="panel">
+                <h2>Skills</h2>
+                <?php if ($skills) : ?>
                     <div class="tags"><?php foreach ($skills as $sk) { echo '<span class="tag">' . s($sk) . '</span>'; } ?></div>
-                </section>
-            <?php endif; ?>
+                <?php elseif ($caneditcourse) : ?>
+                    <p class="muted-note">No skills listed yet. Add them in
+                        <a href="<?php echo s(thsti_ui::url('/course/edit.php', ['id' => $course->id])); ?>" style="text-decoration:underline">Course settings</a>
+                        &rarr; Course overview &rarr; Skills (comma separated).</p>
+                <?php else : ?>
+                    <p class="muted-note">Skills for this course will be listed soon.</p>
+                <?php endif; ?>
+            </section>
 
             <section class="panel">
                 <h2>Course Instructors</h2>

@@ -112,20 +112,6 @@ uasort($completed, fn($a, $b) => $b->completedtime <=> $a->completedtime);
 
 $overallpercent = $tracked ? round($sumpercent / $tracked, 2) : 0;
 
-// Recently viewed: last accessed courses (any visible course the user opened).
-$recent = [];
-if ($lastaccess) {
-    $recentids = array_slice(array_keys($lastaccess), 0, 6);
-    foreach ($DB->get_records_list('course', 'id', $recentids) as $c) {
-        if ($c->id != SITEID && ($c->visible || has_capability('moodle/course:viewhiddencourses', context_course::instance($c->id)))) {
-            $c->lastaccess = $lastaccess[$c->id];
-            $recent[$c->id] = $c;
-        }
-    }
-    uasort($recent, fn($a, $b) => $b->lastaccess <=> $a->lastaccess);
-    $recent = array_slice($recent, 0, 3, true);
-}
-
 // Upcoming: visible courses that have not started yet; otherwise newest courses the learner is not in.
 $upcoming = $DB->get_records_select('course', 'id <> :site AND visible = 1 AND startdate > :now',
     ['site' => SITEID, 'now' => $now], 'startdate ASC', '*', 0, 2);
@@ -443,17 +429,6 @@ header('Content-Type: text/html; charset=utf-8');
                 </div>
             </section>
 
-            <section class="section">
-                <div class="sec-head"><h2>Recently Viewed Courses</h2><a class="see-all" href="<?php echo $u('/my/courses.php'); ?>">See All</a></div>
-                <div class="cards three">
-                    <?php if (!$recent) {
-                        echo thsti_sd_empty('Courses you open will appear here.');
-                    }
-                    foreach ($recent as $c) {
-                        echo thsti_sd_card($c);
-                    } ?>
-                </div>
-            </section>
 
             <section class="section">
                 <div class="sec-head"><h2>Upcoming Courses</h2><a class="see-all" href="<?php echo $u('/course/index.php'); ?>">See All</a></div>

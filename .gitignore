@@ -30,3 +30,6 @@ Thumbs.db
 /.phpunit.result.cache
 Untitled-*.txt
 *.ovpn
+
+# Large media copied onto the server, not versioned
+theme/lambda2/pix/assets/video/
