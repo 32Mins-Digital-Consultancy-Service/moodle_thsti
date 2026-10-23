@@ -37,6 +37,9 @@ class hook_callbacks {
     /** Path of the custom course overview page. */
     const COURSE_OVERVIEW = '/course/course_overview.php';
 
+    /** Path of the faculty (teacher) dashboard. */
+    const FACULTY_DASHBOARD = '/my/facultydashboard.php';
+
     /**
      * Is this user a learner (should use the student dashboard)?
      *
@@ -66,6 +69,32 @@ class hook_callbacks {
     }
 
     /**
+     * Is this user faculty (teacher / non-editing teacher in some course, not a site admin or manager)?
+     *
+     * @param int|null $userid defaults to the current user
+     * @return bool
+     */
+    public static function is_faculty(?int $userid = null): bool {
+        global $USER, $DB;
+
+        $userid = $userid ?? (int)$USER->id;
+        if (!$userid || isguestuser($userid) || is_siteadmin($userid)) {
+            return false;
+        }
+        static $cache = [];
+        if (!array_key_exists($userid, $cache)) {
+            $roles = $DB->get_fieldset_sql("
+                SELECT DISTINCT r.archetype
+                  FROM {role_assignments} ra
+                  JOIN {role} r ON r.id = ra.roleid
+                 WHERE ra.userid = :userid", ['userid' => $userid]);
+            $cache[$userid] = !in_array('manager', $roles, true)
+                && (in_array('editingteacher', $roles, true) || in_array('teacher', $roles, true));
+        }
+        return $cache[$userid];
+    }
+
+    /**
      * After login: learners land on the student dashboard instead of the site home / Moodle dashboard.
      * A deep link they were heading to (e.g. a course page) is kept.
      *
@@ -74,7 +103,8 @@ class hook_callbacks {
     public static function after_login_completed(\core_user\hook\after_login_completed $hook): void {
         global $CFG, $SESSION;
 
-        if (!self::is_student()) {
+        $target = self::is_student() ? self::STUDENT_DASHBOARD : (self::is_faculty() ? self::FACULTY_DASHBOARD : null);
+        if (!$target) {
             return;
         }
 
@@ -85,8 +115,46 @@ class hook_callbacks {
         ];
         $wantsurl = isset($SESSION->wantsurl) ? (string)$SESSION->wantsurl : '';
         if (in_array($wantsurl, $generic, true)) {
-            $SESSION->wantsurl = (new moodle_url(self::STUDENT_DASHBOARD))->out(false);
+            $SESSION->wantsurl = (new moodle_url($target))->out(false);
         }
+    }
+
+    /**
+     * Client review (Oct 2026): a learner's course view shows only the course content.
+     *
+     * - No Participants / Grades / Activities / Competencies tabs (the course secondary navigation is hidden).
+     * - Those pages (and every gradebook / grade report page) are blocked if opened by URL.
+     * - "Grades" and "Reports" are removed from the user menu.
+     */
+    protected static function restrict_student_view(): void {
+        global $PAGE, $CFG;
+
+        $pagetype = (string)$PAGE->pagetype;
+        $blocked = in_array($pagetype, [
+                'course-view-participants',          // Participants.
+                'course-overview',                   // Activities (Moodle 5 activity overview).
+                'admin-tool-lp-coursecompetencies',  // Competencies.
+                'admin-tool-lp-user_competency_in_course',
+                'user-index',
+                'reportbuilder-index',
+            ], true)
+            || strpos($pagetype, 'grade-') === 0;    // Grader / user / overview reports, mygrades.
+        if ($blocked) {
+            $courseid = (int)($PAGE->course->id ?? 0);
+            $target = ($courseid && $courseid != SITEID)
+                ? new moodle_url('/course/view.php', ['id' => $courseid])
+                : new moodle_url(self::STUDENT_DASHBOARD);
+            redirect($target);
+        }
+
+        if ($PAGE->context && $PAGE->context->contextlevel == CONTEXT_COURSE && $PAGE->course->id != SITEID) {
+            $PAGE->set_secondary_navigation(false);
+        }
+
+        $CFG->customusermenuitems = implode("\n", array_filter(
+            preg_split('/\R/', (string)$CFG->customusermenuitems),
+            fn($line) => !preg_match('~/grade/|/reportbuilder/~', $line)
+        ));
     }
 
     /**
@@ -100,7 +168,16 @@ class hook_callbacks {
         if (during_initial_install() || !isloggedin() || isguestuser() || CLI_SCRIPT || AJAX_SCRIPT) {
             return;
         }
-        if ($_SERVER['REQUEST_METHOD'] !== 'GET' || !self::is_student()) {
+        if (!self::is_student()) {
+            if ($PAGE->pagetype === 'my-index' && $_SERVER['REQUEST_METHOD'] === 'GET' && self::is_faculty()) {
+                redirect(new moodle_url(self::FACULTY_DASHBOARD));
+            }
+            return;
+        }
+
+        self::restrict_student_view();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
             return;
         }
 

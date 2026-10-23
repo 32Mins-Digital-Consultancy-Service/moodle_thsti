@@ -1,0 +1,194 @@
+/*------------------------------------
+  BRIC-THSTI customisations (client review, Oct 2026)
+  - Previous / Back to course / Next activity bar
+  - Readability: larger text, darker colours, AA contrast on course + activity pages
+  ------------------------------------ */
+$thsti-navy: #102A5C;
+$thsti-navy-2: #1B3A73;
+$thsti-yellow: #FFC72C;
+$thsti-text: #1F2937;
+$thsti-muted: #4B5563;
+$thsti-line: #E5E7EB;
+
+/* ---------- Activity navigation bar ---------- */
+.thsti-actnav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    margin: 36px 0 12px;
+    padding-top: 22px;
+    border-top: 1px solid $thsti-line;
+
+    .thsti-actnav-right {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .thsti-actnav-prev,
+    .thsti-actnav-next {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        max-width: 100%;
+        padding: 10px 16px;
+        border: 1px solid $thsti-navy;
+        border-radius: 8px;
+        background: #fff;
+        color: $thsti-navy;
+        font-weight: 600;
+        text-align: left;
+        line-height: 1.25;
+
+        span {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        small {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: $thsti-muted;
+        }
+
+        svg {
+            flex: 0 0 auto;
+        }
+
+        &:hover,
+        &:focus {
+            background: $thsti-navy;
+            color: #fff;
+            text-decoration: none;
+
+            small {
+                color: rgba(255, 255, 255, 0.8);
+            }
+        }
+    }
+
+    .thsti-actnav-next {
+        text-align: right;
+
+        span {
+            align-items: flex-end;
+        }
+    }
+
+    .thsti-actnav-back {
+        padding: 12px 22px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .thsti-actnav {
+        grid-template-columns: 1fr 1fr;
+
+        .thsti-actnav-back {
+            grid-column: 1 / -1;
+            grid-row: 1;
+            justify-self: center;
+        }
+    }
+}
+
+/* ---------- Readability on course and activity pages ---------- */
+body.path-course,
+body.path-mod,
+body.path-calendar,
+body.path-user {
+    font-size: 16px;
+    color: $thsti-text;
+
+    #region-main,
+    .course-content {
+        color: $thsti-text;
+        line-height: 1.65;
+    }
+
+    // Yellow (#f9bf3b) text on white fails contrast; links read navy instead.
+    #region-main a:not(.btn):not(.dropdown-item):not(.nav-link),
+    .course-content a:not(.btn) {
+        color: $thsti-navy;
+    }
+
+    #region-main a:not(.btn):hover {
+        color: $thsti-navy-2;
+    }
+
+    // Primary buttons: theme yellow with dark (not white) text.
+    .btn-primary {
+        color: #111827;
+        font-weight: 600;
+    }
+
+    .page-header-headings h1,
+    #page-header h1 {
+        color: $thsti-navy;
+        font-weight: 700;
+    }
+
+    .course-section .sectionname,
+    .course-section .sectionname a,
+    h3.sectionname {
+        color: $thsti-navy;
+        font-weight: 700;
+        font-size: 1.25rem;
+    }
+
+    .activity-item .activityname,
+    .activity-item .activityname a,
+    .activity-item .instancename {
+        color: $thsti-text;
+        font-size: 1.05rem;
+        font-weight: 600;
+    }
+
+    .activity-item {
+        padding-top: 14px;
+        padding-bottom: 14px;
+    }
+
+    .text-muted,
+    .activity-altcontent,
+    .activity-information .badge,
+    .dimmed_text {
+        color: $thsti-muted !important;
+    }
+
+    // Completion "To do" / "Done" chips: readable sizes and colours.
+    .completion-dropdown .btn,
+    [data-region="completion-info"] .badge,
+    .automatic-completion-conditions .badge {
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+}
+
+/* Course index (left drawer): larger, darker entries. */
+.drawer .courseindex,
+.courseindex {
+    font-size: 15px;
+
+    .courseindex-item .courseindex-link,
+    .courseindex-item .courseindex-chevron {
+        color: $thsti-text;
+    }
+
+    .courseindex-section-title .courseindex-link {
+        color: $thsti-navy;
+        font-weight: 700;
+    }
+
+    .courseindex-item.dimmed .courseindex-link {
+        color: $thsti-muted;
+    }
+}

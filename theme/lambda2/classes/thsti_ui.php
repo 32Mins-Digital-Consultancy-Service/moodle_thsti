@@ -36,7 +36,10 @@ class thsti_ui {
 
     /** Where "Dashboard" points for the current user. */
     public static function dashboard_url(): string {
-        return hook_callbacks::is_student() ? self::url(hook_callbacks::STUDENT_DASHBOARD) : self::url('/my/');
+        if (hook_callbacks::is_student()) {
+            return self::url(hook_callbacks::STUDENT_DASHBOARD);
+        }
+        return hook_callbacks::is_faculty() ? self::url(hook_callbacks::FACULTY_DASHBOARD) : self::url('/my/');
     }
 
     /** Course overview page URL. */
@@ -68,6 +71,166 @@ class thsti_ui {
         return '<strong>' . substr($name, 0, $pos) . '</strong>' . substr($name, $pos);
     }
 
+    /** The current user's enrolled courses (site course excluded), keyed by id. */
+    public static function my_courses(): array {
+        global $USER;
+        $courses = enrol_get_users_courses($USER->id, true, ['enablecompletion', 'startdate', 'enddate']);
+        unset($courses[SITEID]);
+        return $courses;
+    }
+
+    /**
+     * Activities the learner still has to complete, in course order (first = "up next").
+     *
+     * @param array $courses enrolled courses
+     * @param int $limit max items
+     * @return array of objects: name, url, coursename, courseid, iconurl, expected (timestamp or 0)
+     */
+    public static function pending_activities(array $courses, int $limit = 5): array {
+        global $USER, $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+        $out = [];
+        foreach ($courses as $course) {
+            if (empty($course->enablecompletion)) {
+                continue;
+            }
+            $completion = new \completion_info($course);
+            $modinfo = get_fast_modinfo($course, $USER->id);
+            foreach ($modinfo->get_cms() as $cm) {
+                if (!$cm->uservisible || empty($cm->url) || $cm->completion == COMPLETION_TRACKING_NONE || $cm->is_stealth()) {
+                    continue;
+                }
+                $state = $completion->get_data($cm, false, $USER->id)->completionstate;
+                if ($state == COMPLETION_COMPLETE || $state == COMPLETION_COMPLETE_PASS) {
+                    continue;
+                }
+                $out[] = (object)[
+                    'name' => $cm->get_formatted_name(),
+                    'url' => $cm->url->out(false),
+                    'coursename' => format_string($course->fullname),
+                    'courseid' => (int)$course->id,
+                    'iconurl' => $cm->get_icon_url()->out(false),
+                    'expected' => (int)$cm->completionexpected,
+                ];
+                if (count($out) >= $limit) {
+                    return $out;
+                }
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Calendar events for the learner's courses, the site and the user, between now and now + $days.
+     *
+     * @return array of objects: name, timestart, timeduration, coursename, url, eventtype
+     */
+    public static function upcoming_events(array $courses, int $days = 60, int $limit = 50): array {
+        global $DB, $USER;
+        $courseids = array_merge([SITEID], array_keys($courses));
+        [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'ec');
+        $params += ['uid' => $USER->id, 'from' => time() - HOURSECS, 'to' => time() + $days * DAYSECS];
+        $rows = $DB->get_records_sql("
+            SELECT e.id, e.name, e.timestart, e.timeduration, e.courseid, e.eventtype, e.modulename, e.instance
+              FROM {event} e
+             WHERE e.visible = 1 AND e.timestart BETWEEN :from AND :to
+               AND (e.courseid $insql OR (e.eventtype = 'user' AND e.userid = :uid))
+          ORDER BY e.timestart ASC", $params, 0, $limit);
+        $out = [];
+        foreach ($rows as $e) {
+            $url = new moodle_url('/calendar/view.php', ['view' => 'day', 'time' => $e->timestart]);
+            if ($e->modulename && $e->instance && isset($courses[$e->courseid])) {
+                $cms = get_fast_modinfo($courses[$e->courseid])->get_instances_of($e->modulename);
+                if (isset($cms[$e->instance])) {
+                    if (!$cms[$e->instance]->uservisible) {
+                        continue;
+                    }
+                    $url = $cms[$e->instance]->url ?? $url;
+                }
+            }
+            $out[] = (object)[
+                'name' => format_string($e->name),
+                'timestart' => (int)$e->timestart,
+                'timeduration' => (int)$e->timeduration,
+                'coursename' => isset($courses[$e->courseid]) ? format_string($courses[$e->courseid]->fullname) : '',
+                'url' => $url->out(false),
+                'eventtype' => $e->eventtype,
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * Subject discussion forums (all forums except Announcements) the learner can see, per course.
+     *
+     * @return array of objects: id, cmid, name, intro, url, posturl, courseid, coursename, discussions
+     */
+    public static function discussion_forums(array $courses): array {
+        global $DB;
+        $out = [];
+        foreach ($courses as $course) {
+            foreach (get_fast_modinfo($course)->get_instances_of('forum') as $cm) {
+                if (!$cm->uservisible) {
+                    continue;
+                }
+                $forum = $DB->get_record('forum', ['id' => $cm->instance], 'id, type, intro, introformat');
+                if (!$forum || $forum->type === 'news') {
+                    continue;
+                }
+                $out[] = (object)[
+                    'id' => (int)$forum->id,
+                    'cmid' => (int)$cm->id,
+                    'name' => $cm->get_formatted_name(),
+                    'intro' => shorten_text(html_to_text(format_text($forum->intro, $forum->introformat,
+                        ['context' => $cm->context]), 0, false), 160),
+                    'url' => $cm->url->out(false),
+                    'posturl' => self::url('/mod/forum/post.php', ['forum' => $forum->id]),
+                    'courseid' => (int)$course->id,
+                    'coursename' => format_string($course->fullname),
+                    'discussions' => $DB->count_records('forum_discussions', ['forum' => $forum->id]),
+                ];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Latest discussions in the given subject forums.
+     *
+     * @return array of objects: subject, url, author, timemodified, replies, forumname, coursename
+     */
+    public static function recent_discussions(array $forums, int $limit = 5): array {
+        global $DB;
+        if (!$forums) {
+            return [];
+        }
+        $byid = [];
+        foreach ($forums as $f) {
+            $byid[$f->id] = $f;
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_keys($byid), SQL_PARAMS_NAMED, 'f');
+        $rows = $DB->get_records_sql("
+            SELECT d.id, d.name, d.forum, d.timemodified, d.userid,
+                   (SELECT COUNT(p.id) - 1 FROM {forum_posts} p WHERE p.discussion = d.id) AS replies
+              FROM {forum_discussions} d
+             WHERE d.forum $insql
+          ORDER BY d.timemodified DESC", $params, 0, $limit);
+        $users = $rows ? $DB->get_records_list('user', 'id', array_unique(array_column($rows, 'userid'))) : [];
+        $out = [];
+        foreach ($rows as $d) {
+            $out[] = (object)[
+                'subject' => format_string($d->name),
+                'url' => self::url('/mod/forum/discuss.php', ['d' => $d->id]),
+                'author' => isset($users[$d->userid]) ? fullname($users[$d->userid]) : '',
+                'timemodified' => (int)$d->timemodified,
+                'replies' => max(0, (int)$d->replies),
+                'forumname' => $byid[$d->forum]->name,
+                'coursename' => $byid[$d->forum]->coursename,
+            ];
+        }
+        return $out;
+    }
+
     /** <head> contents: meta, title, favicon, font and the shared CSS. */
     public static function head(string $title): string {
         global $OUTPUT;
@@ -79,18 +242,19 @@ class thsti_ui {
             . '<style>' . self::CSS . '</style>';
     }
 
-    /** Left sidebar. $active: dashboard|courses|documents|alerts|schedule|settings|help. */
-    public static function sidebar(string $active): string {
+    /** Left sidebar. $active: dashboard|courses|forum|documents|alerts|schedule|settings|help. */
+    public static function sidebar(string $active, ?array $override = null): string {
         global $CFG;
         $assets = $CFG->wwwroot . '/theme/lambda2/pix/assets';
-        $items = [
+        $items = $override ?? [
             'dashboard' => ['Dashboard', self::dashboard_url(), '<path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 10v4h2v-4H7zm4-6v10h2V7h-2zm4 3v7h2v-7h-2z"/>'],
             'courses' => ['Courses', self::url('/my/courses.php'), '<path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/>'],
+            'forum' => ['Discussion Forum', self::url('/my/forum.php'), '<path d="M3 4h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm18 4h1a1 1 0 0 1 1 1v10l-3-2.5h-8a2 2 0 0 1-2-2V16h7a3 3 0 0 0 3-3V8z"/>'],
             'documents' => ['Documents', self::url('/user/files.php'), '<path d="M3 5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5z"/>'],
             'alerts' => ['Alerts', self::url('/message/output/popup/notifications.php'), '<path d="M12 2a10 10 0 1 1-4.47 18.95L2 22l1.07-5.4A10 10 0 0 1 12 2zm-4 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>'],
-            'schedule' => ['Schedule', self::url('/calendar/view.php', ['view' => 'month']), '<path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm-2 8v10h14V10H5z"/>'],
+            'schedule' => ['Schedule', self::url('/my/schedule.php'), '<path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm-2 8v10h14V10H5z"/>'],
             'settings' => ['Settings', self::url('/user/preferences.php'), '<path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.4L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>'],
-            'help' => ['Help', $CFG->wwwroot . '/#faq', '<path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm6 13v2h2v-2h-2zm1-9a3.5 3.5 0 0 0-3.5 3.5h2A1.5 1.5 0 1 1 12 11a1 1 0 0 0-1 1v2h2v-1.2A3.5 3.5 0 0 0 12 6z"/>'],
+            'help' => ['Help', self::url('/my/help.php'), '<path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm6 13v2h2v-2h-2zm1-9a3.5 3.5 0 0 0-3.5 3.5h2A1.5 1.5 0 1 1 12 11a1 1 0 0 0-1 1v2h2v-1.2A3.5 3.5 0 0 0 12 6z"/>'],
         ];
         $html = '<aside class="sidebar" id="sidebar"><a class="brand" href="' . s($CFG->wwwroot) . '/">'
             . '<img src="' . s($assets) . '/bric.png" alt="BRIC"><img src="' . s($assets) . '/thsti.jpg" alt="THSTI"></a>'
@@ -120,7 +284,6 @@ class thsti_ui {
             . '<img src="' . s($pic) . '" alt=""><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg></button>'
             . '<div class="user-menu" id="userMenu"><div class="nm">' . s(fullname($USER)) . '</div><div class="em">' . s($USER->email) . '</div><hr>'
             . '<a href="' . s(self::url('/user/profile.php', ['id' => $USER->id])) . '">Profile</a>'
-            . '<a href="' . s(self::url('/grade/report/overview/index.php')) . '">Reports</a>'
             . '<a href="' . s(self::url('/user/preferences.php')) . '">Preferences</a><hr>'
             . '<a href="' . s(self::url('/login/logout.php', ['sesskey' => sesskey()])) . '">Log out</a></div></div>'
             . '</header>';
@@ -154,17 +317,17 @@ class thsti_ui {
 
     /** Shared CSS for the shell and common components. */
     const CSS = <<<'CSS'
-:root { --navy:#102A5C; --ink:#111827; --body:#374151; --muted:#6B7280; --line:#E5E7EB; --page:#F3F4F6; --soft:#F5F6F8;
+:root { --navy:#102A5C; --ink:#111827; --body:#1F2937; --muted:#4B5563; --line:#E5E7EB; --page:#F3F4F6; --soft:#F5F6F8;
     --yellow:#FFC72C; --green:#7AC943; --teal:#2E7D9A; --radius:10px; }
 * { margin:0; padding:0; box-sizing:border-box; }
-body { font-family:'Manrope','Segoe UI',Tahoma,sans-serif; background:var(--page); color:var(--ink); font-size:14px; }
+body { font-family:'Manrope','Segoe UI',Tahoma,sans-serif; background:var(--page); color:var(--ink); font-size:15px; line-height:1.5; }
 a { color:inherit; text-decoration:none; }
 img { max-width:100%; }
 .sidebar { position:fixed; inset:0 auto 0 0; width:220px; background:#fff; border-right:1px solid var(--line); padding:26px 20px; overflow-y:auto; z-index:50; transition:transform .25s ease; }
 .brand { display:flex; align-items:center; gap:6px; margin-bottom:44px; }
 .brand img { height:26px; width:auto; }
-.menu-label { font-size:10px; letter-spacing:.6px; color:var(--muted); font-weight:600; margin:0 0 12px 4px; }
-.menu a { display:flex; align-items:center; gap:12px; padding:9px 12px; border-radius:8px; color:var(--body); font-size:13px; font-weight:500; margin-bottom:6px; transition:background .2s; }
+.menu-label { font-size:11px; letter-spacing:.6px; color:var(--muted); font-weight:600; margin:0 0 12px 4px; }
+.menu a { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:8px; color:var(--body); font-size:14px; font-weight:500; margin-bottom:6px; transition:background .2s; }
 .menu a svg { width:17px; height:17px; flex:0 0 17px; }
 .menu a:hover { background:var(--soft); }
 .menu a.active { background:var(--soft); color:var(--navy); font-weight:700; box-shadow:inset 0 0 0 1px var(--line); }
@@ -191,10 +354,10 @@ img { max-width:100%; }
 .user-menu a { display:block; font-size:13px; color:var(--body); padding:5px 0; }
 .user-menu a:hover { color:var(--navy); }
 .panel { background:#fff; border-radius:var(--radius); padding:16px 18px 18px; border:1px solid var(--line); }
-.panel h2 { font-size:16px; font-weight:700; }
+.panel h2 { font-size:17px; font-weight:700; color:var(--navy); }
 .bar { height:6px; background:#EEF0F3; border-radius:4px; overflow:hidden; }
 .bar span { display:block; height:100%; width:0; border-radius:4px; background:linear-gradient(90deg,var(--teal),var(--green)); transition:width .8s ease; }
-.empty { background:#fff; border:1px dashed #D1D5DB; border-radius:8px; padding:22px 14px; text-align:center; color:var(--muted); font-size:12.5px; grid-column:1 / -1; }
+.empty { background:#fff; border:1px dashed #D1D5DB; border-radius:8px; padding:22px 14px; text-align:center; color:var(--muted); font-size:14px; grid-column:1 / -1; }
 .empty a { color:var(--navy); font-weight:700; text-decoration:underline; }
 @media (max-width:860px) {
     .sidebar { transform:translateX(-100%); box-shadow:0 0 30px rgba(0,0,0,.15); }

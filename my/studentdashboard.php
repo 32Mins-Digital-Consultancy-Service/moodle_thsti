@@ -240,6 +240,13 @@ $announcements = $DB->get_records_sql("
 
 
 // ---------------------------------------------------------------------------
+// Up next (pending activities), upcoming schedule, recent subject discussions
+// ---------------------------------------------------------------------------
+$pending = thsti_ui::pending_activities($inprogress, 4);
+$schedule = thsti_ui::upcoming_events($courses, 30, 3);
+$recentdiscussions = thsti_ui::recent_discussions(thsti_ui::discussion_forums($courses), 3);
+
+// ---------------------------------------------------------------------------
 // Template data
 // ---------------------------------------------------------------------------
 
@@ -283,8 +290,8 @@ header('Content-Type: text/html; charset=utf-8');
 .section { padding: 4px 0 16px; border-bottom: 1px solid #D1D5DB; margin-bottom: 14px; }
 .section:last-child { border-bottom: 0; }
 .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.sec-head h2 { font-size: 15px; font-weight: 700; }
-.see-all { font-size: 11px; font-weight: 700; color: var(--navy); }
+.sec-head h2 { font-size: 17px; font-weight: 700; color: var(--navy); }
+.see-all { font-size: 13px; font-weight: 700; color: var(--navy); }
 .see-all:hover { text-decoration: underline; }
 
 /* Course cards */
@@ -298,10 +305,10 @@ header('Content-Type: text/html; charset=utf-8');
 .cards.two .ccard-img { aspect-ratio: 16 / 8.4; }
 .ccard-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ccard-body { padding: 12px 10px 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.ccard-title { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.35; display: -webkit-box;
+.ccard-title { font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.35; display: -webkit-box;
     -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cards.two .ccard-title { font-size: 15px; min-height: 2.7em; }
-.ccard-meta { font-size: 10px; color: var(--muted); }
+.ccard-meta { font-size: 12.5px; color: var(--muted); font-weight: 600; }
 
 /* Badges */
 .badges { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -311,7 +318,7 @@ header('Content-Type: text/html; charset=utf-8');
     background: radial-gradient(circle at 35% 30%, #fff, #E5E7EB 70%); box-shadow: inset 0 0 0 4px #F3F4F6, 0 2px 6px rgba(0,0,0,.12); overflow: hidden; }
 .badge-img img { width: 100%; height: 100%; object-fit: cover; }
 .badge .bn { font-size: 13px; font-weight: 600; margin-top: 6px; line-height: 1.2; }
-.badge .bs { font-size: 8.5px; color: var(--muted); }
+.badge .bs { font-size: 11px; color: var(--muted); }
 .badge.lock .badge-img { background: #fff; box-shadow: inset 0 0 0 3px #111827, inset 0 0 0 7px #fff, inset 0 0 0 8px #9CA3AF, 0 2px 6px rgba(0,0,0,.12); }
 
 /* Quick insights */
@@ -319,7 +326,7 @@ header('Content-Type: text/html; charset=utf-8');
 .ins { border-radius: 6px; color: #fff; text-align: center; padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .ins .ic { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; }
 .ins .v { font-size: 22px; font-weight: 800; line-height: 1.1; }
-.ins .l { font-size: 11px; line-height: 1.25; }
+.ins .l { font-size: 12px; line-height: 1.25; }
 .ins.c1 { background: #0F2652; } .ins.c2 { background: #B5651D; } .ins.c3 { background: #16A34A; } .ins.c4 { background: #0B6FB8; }
 
 /* Progress donut */
@@ -355,6 +362,28 @@ header('Content-Type: text/html; charset=utf-8');
 .ann .t { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.55; margin-top: 3px; }
 .ann a.t:hover { color: var(--navy); }
 
+/* Up next */
+.next-list { display: flex; flex-direction: column; gap: 8px; }
+.next-item { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.next-item:hover { border-color: var(--navy); box-shadow: 0 6px 16px rgba(16,42,92,.08); }
+.next-item img { width: 28px; height: 28px; flex: 0 0 28px; }
+.next-item .nt { flex: 1; min-width: 0; }
+.next-item .nn { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next-item .nc { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next-item .go { background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 6px; white-space: nowrap; }
+.next-item.first { border-left: 4px solid var(--yellow); }
+
+/* Small lists in side panels */
+.mini { display: flex; flex-direction: column; margin-top: 10px; }
+.mini a, .mini div.it { display: block; padding: 10px 0; border-bottom: 1px solid var(--soft); }
+.mini a:last-child, .mini div.it:last-child { border-bottom: 0; }
+.mini .mt { font-size: 14.5px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.mini .ms { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.mini a:hover .mt { color: var(--navy); text-decoration: underline; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; }
+.panel-head .see-all { font-size: 13px; }
+.mini-empty { font-size: 14px; color: var(--muted); margin-top: 10px; }
+
 @media (max-width: 1200px) {
     .grid { grid-template-columns: 1fr; }
     .right { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
@@ -380,6 +409,22 @@ header('Content-Type: text/html; charset=utf-8');
     <div class="grid">
         <!-- LEFT -->
         <div class="col">
+            <?php if ($pending) : ?>
+            <section class="section">
+                <div class="sec-head"><h2>Up Next: Pending Activities</h2><a class="see-all" href="<?php echo $u('/my/schedule.php'); ?>">See All</a></div>
+                <div class="next-list">
+                    <?php foreach ($pending as $i => $pa) : ?>
+                        <a class="next-item<?php echo $i === 0 ? ' first' : ''; ?>" href="<?php echo s($pa->url); ?>">
+                            <img src="<?php echo s($pa->iconurl); ?>" alt="">
+                            <span class="nt"><span class="nn" style="display:block"><?php echo $pa->name; ?></span>
+                                <span class="nc" style="display:block"><?php echo $pa->coursename; ?><?php echo $pa->expected ? ' &middot; complete by ' . userdate($pa->expected, get_string('strftimedatefullshort', 'langconfig')) : ''; ?></span></span>
+                            <span class="go"><?php echo $i === 0 ? 'Continue' : 'Open'; ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+            <?php endif; ?>
+
             <section class="section">
                 <div class="sec-head"><h2>Courses in Progress</h2><a class="see-all" href="<?php echo $u('/my/courses.php'); ?>">See All</a></div>
                 <div class="cards two">
@@ -485,7 +530,7 @@ header('Content-Type: text/html; charset=utf-8');
             <div class="panel">
                 <div class="pts-head">
                     <h2>Learning Pts Earned</h2>
-                    <a class="btn-yellow" href="<?php echo $u('/grade/report/overview/index.php'); ?>">View Report <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+                    <a class="btn-yellow" href="<?php echo $u('/my/courses.php'); ?>">My Courses <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
                 </div>
                 <div class="pts-row">
                     <span class="big"><?php echo number_format($totalpoints); ?> pts</span>
@@ -522,6 +567,34 @@ header('Content-Type: text/html; charset=utf-8');
                         <a class="t" href="<?php echo $discussionurl; ?>"><strong><?php echo format_string($a->subject); ?></strong> &mdash; <?php echo s($text); ?></a>
                     </div>
                 <?php endforeach; ?>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head"><h2>Upcoming Schedule</h2><a class="see-all" href="<?php echo $u('/my/schedule.php'); ?>">See All</a></div>
+                <?php if (!$schedule) : ?>
+                    <div class="mini-empty">Nothing scheduled in the next 30 days.</div>
+                <?php else : ?>
+                    <div class="mini">
+                        <?php foreach ($schedule as $ev) : ?>
+                            <a href="<?php echo s($ev->url); ?>"><div class="mt"><?php echo $ev->name; ?></div>
+                                <div class="ms"><?php echo userdate($ev->timestart, get_string('strftimedaydatetime', 'langconfig')); ?><?php echo $ev->coursename ? ' &middot; ' . $ev->coursename : ''; ?></div></a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head"><h2>Recent Discussions</h2><a class="see-all" href="<?php echo $u('/my/forum.php'); ?>">Open Forum</a></div>
+                <?php if (!$recentdiscussions) : ?>
+                    <div class="mini-empty">No discussions yet. <a href="<?php echo $u('/my/forum.php'); ?>" style="color:var(--navy);font-weight:700;text-decoration:underline">Ask the first question</a></div>
+                <?php else : ?>
+                    <div class="mini">
+                        <?php foreach ($recentdiscussions as $d) : ?>
+                            <a href="<?php echo s($d->url); ?>"><div class="mt"><?php echo $d->subject; ?></div>
+                                <div class="ms"><?php echo s($d->author); ?> &middot; <?php echo $d->replies; ?> repl<?php echo $d->replies == 1 ? 'y' : 'ies'; ?> &middot; <?php echo userdate($d->timemodified, '%d %b'); ?></div></a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
     </div>

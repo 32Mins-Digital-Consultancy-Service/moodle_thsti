@@ -456,3 +456,7 @@ $string['backtotop'] = '';
 $string['privacy:metadata:preference:sidebarstat'] = 'The user\'s preference for hiding or showing the drawer menu navigation.';
 $string['privacy_sidebar_closed'] = 'The current preference for the collapsible sidebar is closed.';
 $string['privacy_sidebar_open'] = 'The current preference for the collapsible sidebar is open.';
+
+// BRIC-THSTI learner reminders.
+$string['messageprovider:learnerreminder'] = 'Course progress reminders (pending activities)';
+$string['task_learnerreminders'] = 'BRIC-THSTI: send course progress reminders to learners';

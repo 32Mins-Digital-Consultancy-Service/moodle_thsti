@@ -334,11 +334,44 @@ class core_renderer extends \theme_boost\output\core_renderer {
 
 	public function back_to_course_button() {
 		global $CFG, $PAGE;
-		$back_to_course_button = '';
 		$url = $CFG->wwwroot.'/course/view.php?id='.$PAGE->course->id;
 		$string = get_string('course');
-		$back_to_course_button = '<p class="text-center mt-4 lambda-btc"><a class="btn btn-primary" href="'.$url.'">'.get_string('backto', '', $string).'</a></p>';
-		return $back_to_course_button;
+		$back = '<a class="btn btn-primary thsti-actnav-back" href="'.$url.'">'.get_string('backto', '', $string).'</a>';
+
+		// BRIC-THSTI: "Previous" / "Next" activity buttons either side of "Back to course".
+		// (Core activity_navigation() is disabled for themes that use the course index.)
+		$prev = $next = '';
+		$current = $PAGE->cm; // Magic property: empty($PAGE->cm) is always true.
+		if ($PAGE->context->contextlevel == CONTEXT_MODULE && $current) {
+			$cms = [];
+			foreach (get_fast_modinfo($PAGE->course)->get_cms() as $cm) {
+				if ($cm->uservisible && !$cm->is_stealth() && !empty($cm->url) && $cm->is_of_type_that_can_display()) {
+					$cms[] = $cm;
+				}
+			}
+			foreach ($cms as $i => $cm) {
+				if ($cm->id == $current->id) {
+					$arrowl = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
+					$arrowr = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
+					if (isset($cms[$i - 1])) {
+						$p = $cms[$i - 1];
+						$prev = '<a class="btn thsti-actnav-prev" href="'.$p->url->out().'" title="'.s($p->get_formatted_name()).'">'.$arrowl
+							.'<span><small>'.get_string('previous').'</small>'.s($p->get_formatted_name()).'</span></a>';
+					}
+					if (isset($cms[$i + 1])) {
+						$n = $cms[$i + 1];
+						$next = '<a class="btn thsti-actnav-next" href="'.$n->url->out().'" title="'.s($n->get_formatted_name()).'">'
+							.'<span><small>'.get_string('next').'</small>'.s($n->get_formatted_name()).'</span>'.$arrowr.'</a>';
+					}
+					break;
+				}
+			}
+		}
+		if (!$prev && !$next) {
+			return '<p class="text-center mt-4 lambda-btc">'.$back.'</p>';
+		}
+		return '<nav class="thsti-actnav lambda-btc" aria-label="'.s(get_string('activitynavigation', 'course')).'">'
+			.'<div class="thsti-actnav-side">'.$prev.'</div>'.$back.'<div class="thsti-actnav-side thsti-actnav-right">'.$next.'</div></nav>';
     }
 
 	function theme_lambda2_get_coursename()
