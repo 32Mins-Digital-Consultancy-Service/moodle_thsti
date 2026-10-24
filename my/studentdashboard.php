@@ -19,7 +19,7 @@
  *
  * Learners are sent here after login by theme_lambda2\hook_callbacks.
  * Self-contained page (own HTML/CSS/JS, no CDN dependencies) built on live Moodle data:
- * enrolments, activity/course completion, badges, certificates, logs, news forums.
+ * enrolments, activity/course completion, certificates, logs, calendar, forums.
  *
  * @package   core_my
  * @copyright 2026 32Mins Digital Consultancy Services
@@ -29,7 +29,6 @@
 require_once(__DIR__ . '/../config.php');
 require_once($CFG->libdir . '/completionlib.php');
 require_once($CFG->libdir . '/enrollib.php');
-require_once($CFG->libdir . '/badgeslib.php');
 
 use theme_lambda2\thsti_ui;
 
@@ -125,32 +124,8 @@ if (!$upcoming) {
 }
 
 // ---------------------------------------------------------------------------
-// Badges and certificates
+// Certificates
 // ---------------------------------------------------------------------------
-$badges = [];
-$badgecount = 0;
-if (!empty($CFG->enablebadges)) {
-    $userbadges = badges_get_user_badges($userid);
-    $badgecount = count($userbadges);
-    usort($userbadges, fn($a, $b) => $b->dateissued <=> $a->dateissued);
-    foreach (array_slice($userbadges, 0, 4) as $b) {
-        $context = (!empty($b->courseid)) ? context_course::instance($b->courseid, IGNORE_MISSING) : $systemcontext;
-        if (!$context) {
-            continue;
-        }
-        $subtitle = '';
-        if (!empty($b->courseid) && isset($courses[$b->courseid])) {
-            $subtitle = format_string($courses[$b->courseid]->shortname);
-        }
-        $badges[] = (object)[
-            'name' => format_string($b->name),
-            'subtitle' => $subtitle,
-            'img' => moodle_url::make_pluginfile_url($context->id, 'badges', 'badgeimage', $b->id, '/', 'f3', false)->out(false),
-            'url' => (new moodle_url('/badges/badge.php', ['hash' => $b->uniquehash]))->out(false),
-        ];
-    }
-}
-
 $certificates = 0;
 foreach (['customcert_issues', 'tool_certificate_issues', 'certificate_issues'] as $table) {
     if ($dbman->table_exists($table)) {
@@ -240,9 +215,8 @@ $announcements = $DB->get_records_sql("
 
 
 // ---------------------------------------------------------------------------
-// Up next (pending activities), upcoming schedule, recent subject discussions
+// Upcoming schedule and recent subject discussions
 // ---------------------------------------------------------------------------
-$pending = thsti_ui::pending_activities($inprogress, 4);
 $schedule = thsti_ui::upcoming_events($courses, 30, 3);
 $recentdiscussions = thsti_ui::recent_discussions(thsti_ui::discussion_forums($courses), 3);
 
@@ -277,126 +251,81 @@ $fmtpct = function(float $p): string {
 };
 
 header('Content-Type: text/html; charset=utf-8');
+$calendarurl = $u('/calendar/view.php', ['view' => 'month']);
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo s(current_language()); ?>">
 <head>
 <?php echo thsti_ui::head('Dashboard'); ?>
 <style>
-/* Layout */
-.grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
-.col { display: flex; flex-direction: column; gap: 0; }
-.right { gap: 14px; }
-.section { padding: 4px 0 16px; border-bottom: 1px solid #D1D5DB; margin-bottom: 14px; }
-.section:last-child { border-bottom: 0; }
-.sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.sec-head h2 { font-size: 17px; font-weight: 700; color: var(--navy); }
-.see-all { font-size: 13px; font-weight: 700; color: var(--navy); }
-.see-all:hover { text-decoration: underline; }
+/* Structure (cards on a light page, KPI row, main column + 372px side column). */
+.card { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 1px 3px rgba(16,24,40,.06), 0 1px 2px rgba(16,24,40,.04); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+.card-title { font-size: 17px; font-weight: 700; color: var(--navy); }
+.link { font-size: 13px; font-weight: 700; color: var(--navy); }
+.link:hover { text-decoration: underline; }
+.subtle { font-size: 13px; color: var(--muted); }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.kpi { border-radius: 16px; padding: 18px; display: flex; align-items: center; gap: 14px; color: #fff; }
+.kpi .ic { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 12px; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; }
+.kpi .val { font-size: 27px; font-weight: 800; line-height: 1.05; }
+.kpi .lbl { font-size: 13px; opacity: .95; line-height: 1.35; margin-top: 3px; }
+.kpi.c1 { background: #0F2652; } .kpi.c2 { background: #B5651D; } .kpi.c3 { background: #16A34A; } .kpi.c4 { background: #0B6FB8; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 20px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 20px; }
 
 /* Course cards */
-.cards { display: grid; gap: 10px; }
-.cards.two { grid-template-columns: repeat(2, 1fr); }
-.cards.three { grid-template-columns: repeat(3, 1fr); }
-.ccard { display: flex; flex-direction: column; background: #fff; border-radius: 8px; overflow: hidden; border: 1px solid var(--line);
-    transition: transform .2s, box-shadow .2s; }
-.ccard:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(16,42,92,.12); }
-.ccard-img { display: block; aspect-ratio: 16 / 7; background: linear-gradient(135deg, var(--navy), #1B3A73); overflow: hidden; }
-.cards.two .ccard-img { aspect-ratio: 16 / 8.4; }
+.courses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.ccard { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; display: flex; flex-direction: column;
+    transition: transform .22s cubic-bezier(.4,0,.2,1), box-shadow .22s, border-color .22s; }
+.ccard:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(16,24,40,.12); border-color: transparent; }
+.ccard-img { display: block; height: 140px; background: linear-gradient(135deg, var(--navy), #1B3A73); overflow: hidden; }
 .ccard-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ccard-body { padding: 12px 10px 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.ccard-title { font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.35; display: -webkit-box;
-    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.cards.two .ccard-title { font-size: 15px; min-height: 2.7em; }
+.ccard-body { padding: 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+.ccard-title { font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden; min-height: 42px; }
 .ccard-meta { font-size: 12.5px; color: var(--muted); font-weight: 600; }
-
-/* Badges */
-.badges { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.badge { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12px 6px 10px; text-align: center;
-    display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.badge-img { width: 74px; height: 74px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 35% 30%, #fff, #E5E7EB 70%); box-shadow: inset 0 0 0 4px #F3F4F6, 0 2px 6px rgba(0,0,0,.12); overflow: hidden; }
-.badge-img img { width: 100%; height: 100%; object-fit: cover; }
-.badge .bn { font-size: 13px; font-weight: 600; margin-top: 6px; line-height: 1.2; }
-.badge .bs { font-size: 11px; color: var(--muted); }
-.badge.lock .badge-img { background: #fff; box-shadow: inset 0 0 0 3px #111827, inset 0 0 0 7px #fff, inset 0 0 0 8px #9CA3AF, 0 2px 6px rgba(0,0,0,.12); }
-
-/* Quick insights */
-.insights { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
-.ins { border-radius: 6px; color: #fff; text-align: center; padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.ins .ic { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; }
-.ins .v { font-size: 22px; font-weight: 800; line-height: 1.1; }
-.ins .l { font-size: 12px; line-height: 1.25; }
-.ins.c1 { background: #0F2652; } .ins.c2 { background: #B5651D; } .ins.c3 { background: #16A34A; } .ins.c4 { background: #0B6FB8; }
+.ccard .bar { margin-top: auto; height: 7px; }
+.tag { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; padding: 4px 9px; border-radius: 6px; }
+.tag.new { background: #E3F2FD; color: #1565C0; }
+.tag.open { background: #E8F5E9; color: #2E7D32; }
+.tag.muted { background: #F1F4F7; color: #4B5563; }
 
 /* Progress donut */
-.prog-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.prog-head select { border: 1px solid var(--line); background: var(--soft); border-radius: 6px; padding: 7px 8px; font: inherit;
-    font-size: 13px; color: var(--muted); max-width: 180px; }
-.donut { position: relative; width: 230px; height: 230px; margin: 22px auto 8px; }
+.prog-select { border: 1px solid var(--line); background: var(--soft); border-radius: 8px; padding: 7px 8px; font: inherit; font-size: 13px; color: var(--body); max-width: 190px; }
+.donut { position: relative; width: 200px; height: 200px; margin: 4px auto 6px; }
 .donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .donut-txt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.donut-txt .p { font-size: 36px; font-weight: 800; color: #16A34A; }
-.donut-txt .p small { font-size: 18px; }
+.donut-txt .p { font-size: 34px; font-weight: 800; color: #16A34A; letter-spacing: -.4px; }
+.donut-txt .p small { font-size: 17px; }
 .donut-txt .c { font-size: 13px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
 
-/* Points chart */
-.pts-head { display: flex; justify-content: space-between; align-items: center; }
-.btn-yellow { background: var(--yellow); color: var(--ink); font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 6px;
-    display: inline-flex; align-items: center; gap: 6px; }
-.btn-yellow:hover { background: #F2B807; }
-.pts-row { display: flex; align-items: baseline; gap: 10px; margin: 16px 0 10px; flex-wrap: wrap; }
-.pts-row .big { font-size: 22px; font-weight: 800; }
-.pts-row .delta { font-size: 12px; color: #16A34A; font-weight: 600; }
-.pts-row .delta.down { color: #DC2626; }
-.pts-row .range { margin-left: auto; font-size: 12px; color: var(--body); }
-.chart svg { width: 100%; height: auto; display: block; }
+/* Learning points */
+.big { font-size: 30px; font-weight: 800; letter-spacing: -.5px; }
+.delta { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #16A34A; margin-top: 2px; }
+.delta.down { color: #DC2626; }
+.chart { margin-top: 14px; }
+.chart svg { width: 100%; height: 140px; display: block; }
 .chart .lbls { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
-.legend { display: flex; gap: 18px; font-size: 12px; color: var(--muted); margin-top: 12px; }
+.legend { display: flex; gap: 18px; font-size: 12.5px; color: var(--muted); margin-top: 12px; }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.btn-yellow { background: var(--yellow); color: var(--ink); font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; }
+.btn-yellow:hover { background: #F2B807; }
 
-/* Announcements */
-.ann-asof { font-size: 12px; color: var(--muted); margin: 2px 0 12px; }
-.ann { padding: 6px 0 10px; }
-.ann .d { font-size: 15px; font-weight: 700; }
-.ann .t { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.55; margin-top: 3px; }
-.ann a.t:hover { color: var(--navy); }
+/* Lists in side cards */
+.rows { display: flex; flex-direction: column; }
+.row-item { display: block; padding: 12px 0; border-bottom: 1px solid #F1F4F7; }
+.row-item:last-child { border-bottom: 0; }
+.row-item .d { font-size: 12px; color: var(--muted); font-weight: 600; }
+.row-item .t { font-size: 14.5px; font-weight: 600; color: var(--ink); margin-top: 2px; line-height: 1.45; }
+a.row-item:hover .t { color: var(--navy); text-decoration: underline; }
+.card .empty { border: 0; background: transparent; padding: 24px 10px; }
 
-/* Up next */
-.next-list { display: flex; flex-direction: column; gap: 8px; }
-.next-item { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
-.next-item:hover { border-color: var(--navy); box-shadow: 0 6px 16px rgba(16,42,92,.08); }
-.next-item img { width: 28px; height: 28px; flex: 0 0 28px; }
-.next-item .nt { flex: 1; min-width: 0; }
-.next-item .nn { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.next-item .nc { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.next-item .go { background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 6px; white-space: nowrap; }
-.next-item.first { border-left: 4px solid var(--yellow); }
-
-/* Small lists in side panels */
-.mini { display: flex; flex-direction: column; margin-top: 10px; }
-.mini a, .mini div.it { display: block; padding: 10px 0; border-bottom: 1px solid var(--soft); }
-.mini a:last-child, .mini div.it:last-child { border-bottom: 0; }
-.mini .mt { font-size: 14.5px; font-weight: 700; color: var(--ink); line-height: 1.35; }
-.mini .ms { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-.mini a:hover .mt { color: var(--navy); text-decoration: underline; }
-.panel-head { display: flex; justify-content: space-between; align-items: center; }
-.panel-head .see-all { font-size: 13px; }
-.mini-empty { font-size: 14px; color: var(--muted); margin-top: 10px; }
-
-@media (max-width: 1200px) {
-    .grid { grid-template-columns: 1fr; }
-    .right { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-}
-@media (max-width: 860px) {
-    .cards.three { grid-template-columns: repeat(2, 1fr); }
-    .badges { grid-template-columns: repeat(3, 1fr); }
-    .right { grid-template-columns: 1fr; }
-}
-@media (max-width: 520px) {
-    .cards.two, .cards.three { grid-template-columns: 1fr; }
-    .badges { grid-template-columns: repeat(2, 1fr); }
-}
+@media (max-width: 1280px) { .grid { grid-template-columns: 1fr; } .courses { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 820px) { .kpis, .courses { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -406,107 +335,73 @@ header('Content-Type: text/html; charset=utf-8');
 <main class="main">
     <?php echo thsti_ui::topbar(); ?>
 
+    <!-- KPIs (Quick Insights) -->
+    <div class="kpis">
+        <div class="kpi c1"><div class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="#fff"><path d="M6 2h12v2l-5 8 5 8v2H6v-2l5-8-5-8V2z"/></svg></div>
+            <div><div class="val"><?php echo $hours; ?></div><div class="lbl">Hours Spent<br>on Courses</div></div></div>
+        <div class="kpi c2"><div class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+            <div><div class="val"><?php echo str_pad((string)count($inprogress), 2, '0', STR_PAD_LEFT); ?></div><div class="lbl">Courses<br>in Progress</div></div></div>
+        <div class="kpi c3"><div class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><polyline points="5 12 10 17 19 7"/></svg></div>
+            <div><div class="val"><?php echo str_pad((string)count($completed), 2, '0', STR_PAD_LEFT); ?></div><div class="lbl">Courses<br>Completed</div></div></div>
+        <div class="kpi c4"><div class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7.3L12 17.8 5.8 21.5l1.6-7.3L2 9.5l7.1-.6L12 2z"/></svg></div>
+            <div><div class="val"><?php echo str_pad((string)$certificates, 2, '0', STR_PAD_LEFT); ?></div><div class="lbl">Certificates<br>Earned</div></div></div>
+    </div>
+
     <div class="grid">
         <!-- LEFT -->
         <div class="col">
-            <?php if ($pending) : ?>
-            <section class="section">
-                <div class="sec-head"><h2>Up Next: Pending Activities</h2><a class="see-all" href="<?php echo $u('/my/schedule.php'); ?>">See All</a></div>
-                <div class="next-list">
-                    <?php foreach ($pending as $i => $pa) : ?>
-                        <a class="next-item<?php echo $i === 0 ? ' first' : ''; ?>" href="<?php echo s($pa->url); ?>">
-                            <img src="<?php echo s($pa->iconurl); ?>" alt="">
-                            <span class="nt"><span class="nn" style="display:block"><?php echo $pa->name; ?></span>
-                                <span class="nc" style="display:block"><?php echo $pa->coursename; ?><?php echo $pa->expected ? ' &middot; complete by ' . userdate($pa->expected, get_string('strftimedatefullshort', 'langconfig')) : ''; ?></span></span>
-                            <span class="go"><?php echo $i === 0 ? 'Continue' : 'Open'; ?></span>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-            </section>
-            <?php endif; ?>
-
-            <section class="section">
-                <div class="sec-head"><h2>Courses in Progress</h2><a class="see-all" href="<?php echo $u('/my/courses.php'); ?>">See All</a></div>
-                <div class="cards two">
+            <div class="card">
+                <div class="card-head"><div class="card-title">Courses in Progress</div><a class="link" href="<?php echo $u('/my/courses.php'); ?>">See All</a></div>
+                <div class="courses">
                     <?php if (!$inprogress) {
                         echo thsti_sd_empty('No courses in progress.', 'Browse courses', (new moodle_url('/course/index.php'))->out(false));
                     }
-                    foreach (array_slice($inprogress, 0, 2) as $c) {
-                        $meta = '';
+                    foreach (array_slice($inprogress, 0, 3) as $c) {
                         if ($c->percent !== null) {
                             $p = round($c->percent);
                             $meta = '<span class="bar"><span data-w="' . $p . '"></span></span><span class="ccard-meta">' . $p . '% completed</span>';
                         } else {
-                            $meta = '<span class="ccard-meta">Enrolled</span>';
+                            $meta = '<span class="tag muted">Enrolled</span>';
                         }
                         echo thsti_sd_card($c, $meta);
                     } ?>
                 </div>
-            </section>
+            </div>
 
-            <section class="section">
-                <div class="sec-head"><h2>Badges</h2><a class="see-all" href="<?php echo $u('/badges/mybadges.php'); ?>">See All</a></div>
-                <div class="badges">
-                    <?php foreach ($badges as $b) : ?>
-                        <a class="badge" href="<?php echo s($b->url); ?>">
-                            <span class="badge-img"><img src="<?php echo s($b->img); ?>" alt=""></span>
-                            <span class="bn"><?php echo $b->name; ?></span>
-                            <span class="bs"><?php echo $b->subtitle; ?></span>
-                        </a>
-                    <?php endforeach; ?>
-                    <div class="badge lock">
-                        <span class="badge-img"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-                        <span class="bn">Unlock more</span>
-                        <span class="bs"><?php echo $badges ? 'by completing courses' : 'Complete courses to earn badges'; ?></span>
-                    </div>
-                </div>
-            </section>
-
-            <section class="section">
-                <div class="sec-head"><h2>Completed Courses</h2><a class="see-all" href="<?php echo $u('/my/courses.php'); ?>">See All</a></div>
-                <div class="cards three">
+            <div class="card">
+                <div class="card-head"><div class="card-title">Completed Courses</div><a class="link" href="<?php echo $u('/my/courses.php'); ?>">See All</a></div>
+                <div class="courses">
                     <?php if (!$completed) {
                         echo thsti_sd_empty('You have not completed any course yet.');
                     }
                     foreach (array_slice($completed, 0, 3) as $c) {
-                        echo thsti_sd_card($c);
+                        echo thsti_sd_card($c, '<span class="tag open">&#10003; Completed</span>');
                     } ?>
                 </div>
-            </section>
+            </div>
 
-
-            <section class="section">
-                <div class="sec-head"><h2>Upcoming Courses</h2><a class="see-all" href="<?php echo $u('/course/index.php'); ?>">See All</a></div>
-                <div class="cards two">
+            <div class="card">
+                <div class="card-head"><div class="card-title">Upcoming Courses</div><a class="link" href="<?php echo $u('/course/index.php'); ?>">See All</a></div>
+                <div class="courses">
                     <?php if (!$upcoming) {
                         echo thsti_sd_empty('No upcoming courses right now.');
                     }
                     foreach ($upcoming as $c) {
                         $meta = $upcominglabel === 'starts'
-                            ? '<span class="ccard-meta">Starts ' . userdate($c->startdate, get_string('strftimedatefullshort', 'langconfig')) . '</span>'
-                            : '<span class="ccard-meta">New course</span>';
+                            ? '<span class="tag new">Starts ' . userdate($c->startdate, get_string('strftimedatefullshort', 'langconfig')) . '</span>'
+                            : '<span class="tag new">New course</span>';
                         echo thsti_sd_card($c, $meta);
                     } ?>
                 </div>
-            </section>
+            </div>
         </div>
 
         <!-- RIGHT -->
-        <div class="col right">
-            <div class="panel">
-                <h2>Quick Insights</h2>
-                <div class="insights">
-                    <div class="ins c1"><span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><path d="M6 2h12v2l-5 8 5 8v2H6v-2l5-8-5-8V2z"/></svg></span><span class="v"><?php echo $hours; ?></span><span class="l">Hours Spent<br>on Courses</span></div>
-                    <div class="ins c2"><span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span><span class="v"><?php echo str_pad((string)count($inprogress), 2, '0', STR_PAD_LEFT); ?></span><span class="l">Courses<br>in Progress</span></div>
-                    <div class="ins c3"><span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><polyline points="5 12 10 17 19 7"/></svg></span><span class="v"><?php echo str_pad((string)count($completed), 2, '0', STR_PAD_LEFT); ?></span><span class="l">Courses<br>Completed</span></div>
-                    <div class="ins c4"><span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7.3L12 17.8 5.8 21.5l1.6-7.3L2 9.5l7.1-.6L12 2z"/></svg></span><span class="v"><?php echo str_pad((string)$certificates, 2, '0', STR_PAD_LEFT); ?></span><span class="l">Certificates<br>Earned</span></div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="prog-head">
-                    <h2>Progress</h2>
-                    <select id="progressSelect" aria-label="Choose course">
+        <div class="col">
+            <div class="card">
+                <div class="card-head">
+                    <div class="card-title">Progress</div>
+                    <select class="prog-select" id="progressSelect" aria-label="Choose course">
                         <option value="-1">All Enrolled Courses</option>
                         <?php foreach ($progressdata as $i => $pd) : ?>
                             <option value="<?php echo $i; ?>"><?php echo s($pd['name']); ?></option>
@@ -527,18 +422,14 @@ header('Content-Type: text/html; charset=utf-8');
                 </div>
             </div>
 
-            <div class="panel">
-                <div class="pts-head">
-                    <h2>Learning Pts Earned</h2>
-                    <a class="btn-yellow" href="<?php echo $u('/my/courses.php'); ?>">My Courses <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-                </div>
-                <div class="pts-row">
-                    <span class="big"><?php echo number_format($totalpoints); ?> pts</span>
-                    <span class="delta<?php echo $delta < 0 ? ' down' : ''; ?>"><?php echo $delta < 0 ? '&darr;' : '&uarr;'; ?> <?php echo abs($delta); ?>% <span style="color:var(--muted);font-weight:500">vs last week</span></span>
-                    <span class="range">From <?php echo s($rangelabel); ?></span>
-                </div>
+            <div class="card">
+                <div class="card-head"><div class="card-title">Learning Pts Earned</div>
+                    <a class="btn-yellow" href="<?php echo $u('/my/courses.php'); ?>">My Courses <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a></div>
+                <div class="big"><?php echo number_format($totalpoints); ?> <span style="font-size:16px;font-weight:700;color:var(--muted)">pts</span></div>
+                <div class="delta<?php echo $delta < 0 ? ' down' : ''; ?>"><?php echo $delta < 0 ? '&darr;' : '&uarr;'; ?> <?php echo abs($delta); ?>% <span style="color:var(--muted);font-weight:500">vs last week</span></div>
+                <div class="subtle" style="margin-top:6px">From <?php echo s($rangelabel); ?></div>
                 <div class="chart">
-                    <svg viewBox="0 0 <?php echo $chartw; ?> <?php echo $charth; ?>" preserveAspectRatio="none" style="height:150px" aria-label="Points per day, last 6 days compared with last week">
+                    <svg viewBox="0 0 <?php echo $chartw; ?> <?php echo $charth; ?>" preserveAspectRatio="none" aria-label="Points per day, last 6 days compared with last week">
                         <?php for ($g = 1; $g <= 3; $g++) : $gy = round($g * $charth / 4); ?>
                             <line x1="0" y1="<?php echo $gy; ?>" x2="<?php echo $chartw; ?>" y2="<?php echo $gy; ?>" stroke="#E5E7EB" stroke-dasharray="3 3"/>
                         <?php endfor; ?>
@@ -551,47 +442,53 @@ header('Content-Type: text/html; charset=utf-8');
                 <div class="legend"><span><i style="background:#7AC943"></i>Last 6 days</span><span><i style="background:#3E7FA0"></i>Last Week</span></div>
             </div>
 
-            <div class="panel">
-                <h2>Latest Announcements</h2>
-                <div class="ann-asof">As of <?php echo userdate($now, get_string('strftimedate', 'langconfig')); ?></div>
-                <?php if (!$announcements) : ?>
-                    <div class="ann"><div class="t">No announcements yet.</div></div>
-                <?php endif; ?>
-                <?php foreach ($announcements as $a) :
-                    $ctx = context_course::instance($a->course);
-                    $text = shorten_text(html_to_text(format_text($a->message, $a->messageformat, ['context' => $ctx]), 0, false), 110);
-                    $discussionurl = $u('/mod/forum/discuss.php', ['d' => $DB->get_field('forum_posts', 'discussion', ['id' => $a->id])]);
-                    ?>
-                    <div class="ann">
-                        <div class="d"><?php echo userdate($a->timemodified, '%d %b, %Y'); ?></div>
-                        <a class="t" href="<?php echo $discussionurl; ?>"><strong><?php echo format_string($a->subject); ?></strong> &mdash; <?php echo s($text); ?></a>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-
-            <div class="panel">
-                <div class="panel-head"><h2>Upcoming Schedule</h2><a class="see-all" href="<?php echo $u('/my/schedule.php'); ?>">See All</a></div>
+            <div class="card">
+                <div class="card-head"><div class="card-title">Upcoming Schedule</div><a class="link" href="<?php echo $calendarurl; ?>">Calendar</a></div>
                 <?php if (!$schedule) : ?>
-                    <div class="mini-empty">Nothing scheduled in the next 30 days.</div>
+                    <div class="empty">Nothing scheduled in the next 30 days.</div>
                 <?php else : ?>
-                    <div class="mini">
+                    <div class="rows">
                         <?php foreach ($schedule as $ev) : ?>
-                            <a href="<?php echo s($ev->url); ?>"><div class="mt"><?php echo $ev->name; ?></div>
-                                <div class="ms"><?php echo userdate($ev->timestart, get_string('strftimedaydatetime', 'langconfig')); ?><?php echo $ev->coursename ? ' &middot; ' . $ev->coursename : ''; ?></div></a>
+                            <a class="row-item" href="<?php echo s($ev->url); ?>">
+                                <div class="d"><?php echo userdate($ev->timestart, get_string('strftimedaydatetime', 'langconfig')); ?></div>
+                                <div class="t"><?php echo $ev->name; ?><?php echo $ev->coursename ? ' <span class="subtle">&middot; ' . $ev->coursename . '</span>' : ''; ?></div>
+                            </a>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
             </div>
 
-            <div class="panel">
-                <div class="panel-head"><h2>Recent Discussions</h2><a class="see-all" href="<?php echo $u('/my/forum.php'); ?>">Open Forum</a></div>
-                <?php if (!$recentdiscussions) : ?>
-                    <div class="mini-empty">No discussions yet. <a href="<?php echo $u('/my/forum.php'); ?>" style="color:var(--navy);font-weight:700;text-decoration:underline">Ask the first question</a></div>
+            <div class="card">
+                <div class="card-head"><div class="card-title">Latest Announcements</div><span class="subtle">As of <?php echo userdate($now, get_string('strftimedate', 'langconfig')); ?></span></div>
+                <?php if (!$announcements) : ?>
+                    <div class="empty">No announcements yet.</div>
                 <?php else : ?>
-                    <div class="mini">
+                    <div class="rows">
+                        <?php foreach ($announcements as $a) :
+                            $ctx = context_course::instance($a->course);
+                            $text = shorten_text(html_to_text(format_text($a->message, $a->messageformat, ['context' => $ctx]), 0, false), 110);
+                            $discussionurl = $u('/mod/forum/discuss.php', ['d' => $DB->get_field('forum_posts', 'discussion', ['id' => $a->id])]);
+                            ?>
+                            <a class="row-item" href="<?php echo $discussionurl; ?>">
+                                <div class="d"><?php echo userdate($a->timemodified, '%d %b, %Y'); ?></div>
+                                <div class="t"><strong><?php echo format_string($a->subject); ?></strong> &mdash; <?php echo s($text); ?></div>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><div class="card-title">Recent Discussions</div><a class="link" href="<?php echo $u('/my/forum.php'); ?>">Open Forum</a></div>
+                <?php if (!$recentdiscussions) : ?>
+                    <div class="empty">No discussions yet. <a href="<?php echo $u('/my/forum.php'); ?>">Ask the first question</a></div>
+                <?php else : ?>
+                    <div class="rows">
                         <?php foreach ($recentdiscussions as $d) : ?>
-                            <a href="<?php echo s($d->url); ?>"><div class="mt"><?php echo $d->subject; ?></div>
-                                <div class="ms"><?php echo s($d->author); ?> &middot; <?php echo $d->replies; ?> repl<?php echo $d->replies == 1 ? 'y' : 'ies'; ?> &middot; <?php echo userdate($d->timemodified, '%d %b'); ?></div></a>
+                            <a class="row-item" href="<?php echo s($d->url); ?>">
+                                <div class="d"><?php echo s($d->author); ?> &middot; <?php echo $d->replies; ?> repl<?php echo $d->replies == 1 ? 'y' : 'ies'; ?> &middot; <?php echo userdate($d->timemodified, '%d %b'); ?></div>
+                                <div class="t"><?php echo $d->subject; ?></div>
+                            </a>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
@@ -626,7 +523,6 @@ header('Content-Type: text/html; charset=utf-8');
         if (i < 0) { setDonut(overall, 'of all enrolled<br>courses completed'); }
         else { setDonut(perCourse[i].pct, 'of this course<br>completed'); }
     });
-
 })();
 </script>
 <?php echo thsti_ui::script(); ?>

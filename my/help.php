@@ -109,8 +109,6 @@ details .ans { padding: 0 16px 16px; font-size: 14.5px; color: var(--body); line
                 <h2>Contact support</h2>
                 <p>Still stuck? Write to the support team with your name, course and a short description (a screenshot helps).</p>
                 <div class="row">&#9993; <a href="mailto:<?php echo s($supportemail); ?>?subject=<?php echo rawurlencode('LMS support request'); ?>"><?php echo s($supportemail); ?></a></div>
-                <div class="row">&#9742; +91 129 2876 123</div>
-                <div class="row">&#9742; +91 129 2876 137</div>
                 <a class="btn primary" href="mailto:<?php echo s($supportemail); ?>?subject=<?php echo rawurlencode('LMS support request'); ?>">Email support</a>
             </div>
             <div class="panel note">

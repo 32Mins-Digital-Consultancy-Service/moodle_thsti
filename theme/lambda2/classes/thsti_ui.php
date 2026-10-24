@@ -242,7 +242,7 @@ class thsti_ui {
             . '<style>' . self::CSS . '</style>';
     }
 
-    /** Left sidebar. $active: dashboard|courses|forum|documents|alerts|schedule|settings|help. */
+    /** Left sidebar. $active: dashboard|courses|forum|alerts|schedule (Calendar)|settings|help. */
     public static function sidebar(string $active, ?array $override = null): string {
         global $CFG;
         $assets = $CFG->wwwroot . '/theme/lambda2/pix/assets';
@@ -250,9 +250,8 @@ class thsti_ui {
             'dashboard' => ['Dashboard', self::dashboard_url(), '<path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 10v4h2v-4H7zm4-6v10h2V7h-2zm4 3v7h2v-7h-2z"/>'],
             'courses' => ['Courses', self::url('/my/courses.php'), '<path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/>'],
             'forum' => ['Discussion Forum', self::url('/my/forum.php'), '<path d="M3 4h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm18 4h1a1 1 0 0 1 1 1v10l-3-2.5h-8a2 2 0 0 1-2-2V16h7a3 3 0 0 0 3-3V8z"/>'],
-            'documents' => ['Documents', self::url('/user/files.php'), '<path d="M3 5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5z"/>'],
             'alerts' => ['Alerts', self::url('/message/output/popup/notifications.php'), '<path d="M12 2a10 10 0 1 1-4.47 18.95L2 22l1.07-5.4A10 10 0 0 1 12 2zm-4 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>'],
-            'schedule' => ['Schedule', self::url('/my/schedule.php'), '<path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm-2 8v10h14V10H5z"/>'],
+            'schedule' => ['Calendar', self::url('/calendar/view.php', ['view' => 'month']), '<path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm-2 8v10h14V10H5z"/>'],
             'settings' => ['Settings', self::url('/user/preferences.php'), '<path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.4L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>'],
             'help' => ['Help', self::url('/my/help.php'), '<path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm6 13v2h2v-2h-2zm1-9a3.5 3.5 0 0 0-3.5 3.5h2A1.5 1.5 0 1 1 12 11a1 1 0 0 0-1 1v2h2v-1.2A3.5 3.5 0 0 0 12 6z"/>'],
         ];
@@ -281,7 +280,9 @@ class thsti_ui {
             . '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>'
             . ($unread ? '<span class="dot"></span>' : '') . '</a>'
             . '<div class="user"><button class="user-btn" id="userBtn" aria-haspopup="true" aria-expanded="false">'
-            . '<img src="' . s($pic) . '" alt=""><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg></button>'
+            . '<img src="' . s($pic) . '" alt=""><span class="who"><span class="nm">' . s(fullname($USER)) . '</span>'
+            . '<span class="rl">' . (is_siteadmin() ? 'Administrator' : (hook_callbacks::is_faculty() ? 'Faculty' : 'Learner')) . '</span></span>'
+            . '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg></button>'
             . '<div class="user-menu" id="userMenu"><div class="nm">' . s(fullname($USER)) . '</div><div class="em">' . s($USER->email) . '</div><hr>'
             . '<a href="' . s(self::url('/user/profile.php', ['id' => $USER->id])) . '">Profile</a>'
             . '<a href="' . s(self::url('/user/preferences.php')) . '">Preferences</a><hr>'
@@ -323,29 +324,33 @@ class thsti_ui {
 body { font-family:'Manrope','Segoe UI',Tahoma,sans-serif; background:var(--page); color:var(--ink); font-size:15px; line-height:1.5; }
 a { color:inherit; text-decoration:none; }
 img { max-width:100%; }
-.sidebar { position:fixed; inset:0 auto 0 0; width:220px; background:#fff; border-right:1px solid var(--line); padding:26px 20px; overflow-y:auto; z-index:50; transition:transform .25s ease; }
-.brand { display:flex; align-items:center; gap:6px; margin-bottom:44px; }
-.brand img { height:26px; width:auto; }
+.sidebar { position:fixed; inset:0 auto 0 0; width:260px; background:#fff; border-right:1px solid var(--line); padding:26px 18px; overflow-y:auto; overflow-x:hidden; z-index:50; transition:transform .25s ease; }
+.brand { display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:38px; }
+.brand img { height:40px; width:auto; max-width:calc(50% - 4px); object-fit:contain; }
 .menu-label { font-size:11px; letter-spacing:.6px; color:var(--muted); font-weight:600; margin:0 0 12px 4px; }
-.menu a { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:8px; color:var(--body); font-size:14px; font-weight:500; margin-bottom:6px; transition:background .2s; }
-.menu a svg { width:17px; height:17px; flex:0 0 17px; }
+.menu a { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; color:var(--body); font-size:15px; font-weight:500; margin-bottom:6px; transition:background .2s; }
+.menu a svg { width:19px; height:19px; flex:0 0 19px; }
 .menu a:hover { background:var(--soft); }
 .menu a.active { background:var(--soft); color:var(--navy); font-weight:700; box-shadow:inset 0 0 0 1px var(--line); }
-.main { margin-left:220px; padding:18px 26px 40px; min-height:100vh; }
-.topbar { display:flex; align-items:center; gap:18px; padding-bottom:16px; margin-bottom:18px; border-bottom:1px solid #D1D5DB; }
+.main { margin-left:260px; padding:22px 26px 40px; min-height:100vh; }
+.topbar { display:flex; align-items:center; gap:18px; background:#fff; border-radius:16px; padding:12px 18px; margin-bottom:22px; box-shadow:0 1px 3px rgba(16,24,40,.06), 0 1px 2px rgba(16,24,40,.04); }
 .hamburger { display:none; background:none; border:0; cursor:pointer; color:var(--ink); }
 .search { position:relative; flex:1; }
 .search svg { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--ink); }
-.search input { width:100%; height:40px; border:0; border-radius:999px; background:#fff; padding:0 16px 0 40px; font:inherit; font-size:13px; box-shadow:0 1px 3px rgba(0,0,0,.05); outline:none; }
-.search input:focus { box-shadow:0 0 0 2px rgba(16,42,92,.2); }
+.search input { width:100%; height:42px; border:1px solid var(--line); border-radius:10px; background:#F7FAFC; padding:0 16px 0 42px; font:inherit; font-size:14px; outline:none; }
+.search input:focus { background:#fff; border-color:#CBD5E1; box-shadow:0 0 0 2px rgba(16,42,92,.15); }
 .search-results { position:absolute; top:calc(100% + 6px); left:0; right:0; background:#fff; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.12); overflow:hidden; z-index:60; display:none; }
 .search-results a, .search-results div { display:block; padding:10px 16px; font-size:13px; border-bottom:1px solid var(--soft); }
 .search-results a:hover { background:var(--soft); }
 .icon-btn { position:relative; display:inline-flex; color:var(--ink); }
 .icon-btn .dot { position:absolute; top:-2px; right:-2px; width:8px; height:8px; border-radius:50%; background:#EF4444; border:2px solid var(--page); }
 .user { position:relative; }
-.user-btn { display:flex; align-items:center; gap:6px; background:none; border:0; cursor:pointer; }
-.user-btn img { width:30px; height:30px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
+.user-btn { display:flex; align-items:center; gap:10px; background:none; border:0; cursor:pointer; padding:5px 8px; border-radius:10px; font:inherit; color:var(--ink); text-align:left; }
+.user-btn:hover { background:var(--page); }
+.user-btn .who { display:flex; flex-direction:column; line-height:1.2; }
+.user-btn .nm { font-size:14px; font-weight:700; }
+.user-btn .rl { font-size:12px; color:var(--muted); }
+.user-btn img { width:40px; height:40px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
 .user-menu { position:absolute; right:0; top:calc(100% + 10px); width:220px; background:#fff; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.14); padding:16px; display:none; z-index:60; }
 .user-menu.open, .search-results.open { display:block; }
 .user-menu .nm { font-weight:700; font-size:14px; }
@@ -364,6 +369,7 @@ img { max-width:100%; }
     .sidebar.open { transform:none; }
     .main { margin-left:0; padding:14px 16px 30px; }
     .hamburger { display:inline-flex; }
+    .user-btn .who { display:none; }
 }
 CSS;
 }

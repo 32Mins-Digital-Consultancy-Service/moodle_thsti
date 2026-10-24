@@ -120,6 +120,19 @@ class hook_callbacks {
     }
 
     /**
+     * Is this Moodle's standard dashboard (/my/ or /my/index.php)?
+     * Not the pagetype alone: /my/courses.php also uses pagetype "my-index".
+     */
+    protected static function is_dashboard_page(): bool {
+        global $PAGE;
+        if ($PAGE->pagetype !== 'my-index' || !$PAGE->has_set_url()) {
+            return false;
+        }
+        $path = $PAGE->url->get_path(false);
+        return (bool)preg_match('~/my/(index\.php)?$~', $path);
+    }
+
+    /**
      * Client review (Oct 2026): a learner's course view shows only the course content.
      *
      * - No Participants / Grades / Activities / Competencies tabs (the course secondary navigation is hidden).
@@ -169,7 +182,7 @@ class hook_callbacks {
             return;
         }
         if (!self::is_student()) {
-            if ($PAGE->pagetype === 'my-index' && $_SERVER['REQUEST_METHOD'] === 'GET' && self::is_faculty()) {
+            if (self::is_dashboard_page() && $_SERVER['REQUEST_METHOD'] === 'GET' && self::is_faculty()) {
                 redirect(new moodle_url(self::FACULTY_DASHBOARD));
             }
             return;
@@ -181,7 +194,7 @@ class hook_callbacks {
             return;
         }
 
-        if ($PAGE->pagetype === 'my-index') {
+        if (self::is_dashboard_page()) {
             redirect(new moodle_url(self::STUDENT_DASHBOARD));
         }
 
