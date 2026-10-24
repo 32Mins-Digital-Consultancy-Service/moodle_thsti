@@ -215,10 +215,9 @@ $announcements = $DB->get_records_sql("
 
 
 // ---------------------------------------------------------------------------
-// Upcoming schedule and recent subject discussions
+// Upcoming schedule
 // ---------------------------------------------------------------------------
 $schedule = thsti_ui::upcoming_events($courses, 30, 3);
-$recentdiscussions = thsti_ui::recent_discussions(thsti_ui::discussion_forums($courses), 3);
 
 // ---------------------------------------------------------------------------
 // Template data
@@ -293,6 +292,14 @@ $calendarurl = $u('/calendar/view.php', ['view' => 'month']);
 .tag.open { background: #E8F5E9; color: #2E7D32; }
 .tag.muted { background: #F1F4F7; color: #4B5563; }
 
+/* Courses in progress: larger cards */
+.courses.lg { grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.courses.lg .ccard-img { height: 230px; }
+.courses.lg .ccard-body { padding: 18px 18px 16px; gap: 12px; }
+.courses.lg .ccard-title { font-size: 18px; min-height: 50px; }
+.courses.lg .ccard-meta { font-size: 13.5px; }
+.courses.lg .bar { height: 8px; }
+
 /* Progress donut */
 .prog-select { border: 1px solid var(--line); background: var(--soft); border-radius: 8px; padding: 7px 8px; font: inherit; font-size: 13px; color: var(--body); max-width: 190px; }
 .donut { position: relative; width: 200px; height: 200px; margin: 4px auto 6px; }
@@ -325,7 +332,7 @@ a.row-item:hover .t { color: var(--navy); text-decoration: underline; }
 
 @media (max-width: 1280px) { .grid { grid-template-columns: 1fr; } .courses { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 820px) { .kpis, .courses { grid-template-columns: 1fr; } }
+@media (max-width: 820px) { .kpis, .courses, .courses.lg { grid-template-columns: 1fr; } .courses.lg .ccard-img { height: 180px; } }
 </style>
 </head>
 <body>
@@ -352,11 +359,11 @@ a.row-item:hover .t { color: var(--navy); text-decoration: underline; }
         <div class="col">
             <div class="card">
                 <div class="card-head"><div class="card-title">Courses in Progress</div><a class="link" href="<?php echo $u('/my/courses.php'); ?>">See All</a></div>
-                <div class="courses">
+                <div class="courses lg">
                     <?php if (!$inprogress) {
                         echo thsti_sd_empty('No courses in progress.', 'Browse courses', (new moodle_url('/course/index.php'))->out(false));
                     }
-                    foreach (array_slice($inprogress, 0, 3) as $c) {
+                    foreach (array_slice($inprogress, 0, 4) as $c) {
                         if ($c->percent !== null) {
                             $p = round($c->percent);
                             $meta = '<span class="bar"><span data-w="' . $p . '"></span></span><span class="ccard-meta">' . $p . '% completed</span>';
@@ -478,21 +485,6 @@ a.row-item:hover .t { color: var(--navy); text-decoration: underline; }
                 <?php endif; ?>
             </div>
 
-            <div class="card">
-                <div class="card-head"><div class="card-title">Recent Discussions</div><a class="link" href="<?php echo $u('/my/forum.php'); ?>">Open Forum</a></div>
-                <?php if (!$recentdiscussions) : ?>
-                    <div class="empty">No discussions yet. <a href="<?php echo $u('/my/forum.php'); ?>">Ask the first question</a></div>
-                <?php else : ?>
-                    <div class="rows">
-                        <?php foreach ($recentdiscussions as $d) : ?>
-                            <a class="row-item" href="<?php echo s($d->url); ?>">
-                                <div class="d"><?php echo s($d->author); ?> &middot; <?php echo $d->replies; ?> repl<?php echo $d->replies == 1 ? 'y' : 'ies'; ?> &middot; <?php echo userdate($d->timemodified, '%d %b'); ?></div>
-                                <div class="t"><?php echo $d->subject; ?></div>
-                            </a>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
-            </div>
         </div>
     </div>
 </main>

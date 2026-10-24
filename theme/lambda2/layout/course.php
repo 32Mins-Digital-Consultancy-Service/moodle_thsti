@@ -208,9 +208,18 @@ if (!isloggedin() or isguestuser()) {$logged_in = false;}
 $editing = false;
 if ($PAGE->user_is_editing()) {$editing = true;}
 
+// BRIC-THSTI: learners and faculty get the dashboard sidebar on course / activity pages.
+$thstishell = '';
+if (\theme_lambda2\hook_callbacks::is_student() || \theme_lambda2\hook_callbacks::is_faculty()) {
+    $extraclasses[] = 'thsti-shell';
+    $extraclasses[] = \theme_lambda2\hook_callbacks::is_student() ? 'thsti-learner' : 'thsti-faculty';
+    $thstishell = \theme_lambda2\thsti_ui::course_shell();
+}
+
 $bodyattributes = $OUTPUT->body_attributes($extraclasses);
 
 $templatecontext = [
+    'thstishell' => $thstishell,
     'sitename' => format_string($SITE->shortname, true, ['context' => context_course::instance(SITEID), "escape" => false]),
     'output' => $OUTPUT,
     'sidepreblocks' => $blockspre,

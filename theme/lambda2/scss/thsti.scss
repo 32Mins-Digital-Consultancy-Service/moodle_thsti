@@ -192,3 +192,402 @@ body.path-user {
         color: $thsti-muted;
     }
 }
+
+/* =====================================================================
+   Dashboard sidebar + refreshed look on course / activity pages
+   (body.thsti-shell = learner or faculty; see thsti_ui::course_shell()).
+   ===================================================================== */
+$thsti-sidebar-w: 260px;
+$thsti-page: #F3F4F6;
+$thsti-soft: #F5F6F8;
+$thsti-shadow: 0 1px 3px rgba(16, 24, 40, .06), 0 1px 2px rgba(16, 24, 40, .04);
+
+.thsti-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: $thsti-sidebar-w;
+    background: #fff;
+    border-right: 1px solid $thsti-line;
+    padding: 26px 18px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    z-index: 1035;
+    font-family: "Manrope", "Segoe UI", Tahoma, sans-serif;
+    transition: transform .25s ease;
+
+    .brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 38px;
+
+        img {
+            height: 40px;
+            width: auto;
+            max-width: calc(50% - 4px);
+            object-fit: contain;
+        }
+    }
+
+    .menu-label {
+        font-size: 11px;
+        letter-spacing: .6px;
+        color: $thsti-muted;
+        font-weight: 600;
+        margin: 0 0 12px 4px;
+    }
+
+    .menu {
+        display: block;
+        padding: 0;
+        background: none;
+    }
+
+    .menu a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 14px;
+        border-radius: 10px;
+        color: $thsti-text;
+        font-size: 15px;
+        font-weight: 500;
+        margin-bottom: 6px;
+        text-decoration: none;
+
+        svg {
+            width: 19px;
+            height: 19px;
+            flex: 0 0 19px;
+        }
+
+        &:hover {
+            background: $thsti-soft;
+            color: $thsti-text;
+            text-decoration: none;
+        }
+
+        &.active {
+            background: $thsti-soft;
+            color: $thsti-navy;
+            font-weight: 700;
+            box-shadow: inset 0 0 0 1px $thsti-line;
+        }
+    }
+}
+
+.thsti-sidebar-toggle {
+    display: none;
+}
+
+body.thsti-shell {
+    background: $thsti-page;
+    font-family: "Manrope", "Segoe UI", Tahoma, sans-serif;
+
+    #page-wrapper-outer {
+        margin-left: $thsti-sidebar-w;
+    }
+
+    .drawer.drawer-left {
+        left: $thsti-sidebar-w;
+    }
+
+    #page,
+    .wrapper-lambda,
+    #page.drawers {
+        background: $thsti-page;
+    }
+
+    .wrapper-lambda {
+        border-top: 0;
+    }
+
+    // Header: slim white card; the logo already sits in the sidebar.
+    #main-header {
+        background: #fff;
+        margin: 18px 26px 0;
+        border-radius: 16px;
+        box-shadow: $thsti-shadow;
+        padding: 6px 18px;
+
+        #header-logo .logo {
+            display: none;
+        }
+
+        #header-logo,
+        #header-logo .row {
+            padding: 0;
+            margin: 0;
+        }
+
+        #header-logo .row {
+            align-items: center;
+            min-height: 52px;
+        }
+
+        #header-logo .col-md-6:first-child {
+            display: none;
+        }
+
+        .login-header {
+            flex: 1 1 100%;
+            max-width: 100%;
+        }
+
+        .profileblock {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 0;
+            margin: 0;
+
+            // Large initials circle duplicates the user menu.
+            > a.aabtn,
+            > a.d-inline-block {
+                display: none !important;
+            }
+        }
+    }
+
+    // Learners: Dashboard / My courses bar duplicates the sidebar.
+    &.thsti-learner .lambda-nav {
+        display: none;
+    }
+
+    // Faculty: keep the Edit mode switch, drop the duplicate menu.
+    &.thsti-faculty .lambda-nav {
+        background: transparent;
+        margin: 10px 26px 0;
+
+        .menu {
+            display: none;
+        }
+
+        .navbar {
+            justify-content: flex-end;
+            background: transparent;
+        }
+
+        .editmode-switch-form,
+        .editmode-switch-form label,
+        .form-check-label,
+        .custom-control-label {
+            color: $thsti-text !important;
+            font-weight: 700;
+        }
+    }
+
+    // Course title.
+    #lambda-page-header {
+        margin: 22px 26px 0;
+
+        h1,
+        .page-header-headings h1 {
+            color: $thsti-navy;
+            font-size: 30px;
+            font-weight: 800;
+            line-height: 1.25;
+            letter-spacing: -.3px;
+        }
+    }
+
+    #page-header,
+    #lambda-page-header .card,
+    #page-header .card {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+    }
+
+    // Main content: white rounded card.
+    #region-main {
+        background: #fff;
+        border: 0;
+        border-radius: 16px;
+        box-shadow: $thsti-shadow;
+        padding: 26px 28px;
+    }
+
+    // Sections as cards.
+    .course-content .course-section {
+        background: #fff;
+        border: 1px solid $thsti-line;
+        border-radius: 14px;
+        padding: 8px 20px 12px;
+        margin-bottom: 16px;
+
+        &:hover {
+            border-color: #CBD5E1;
+        }
+    }
+
+    .course-content .course-section-header {
+        padding: 8px 0;
+    }
+
+    .course-content .course-section .sectionname,
+    .course-content .course-section .sectionname a {
+        color: $thsti-navy;
+        font-weight: 800;
+        font-size: 1.2rem;
+    }
+
+    .course-section .icons-collapse-expand,
+    .course-section .collapsed-icon,
+    .course-section .expanded-icon {
+        color: $thsti-navy;
+    }
+
+    #collapsesections,
+    .section-collapsemenu,
+    .section-collapsemenu .collapseall,
+    .section-collapsemenu .expandall {
+        color: $thsti-navy !important;
+        font-weight: 700;
+    }
+
+    // Activity rows.
+    .activity-item {
+        border-radius: 10px;
+        padding: 14px 12px;
+        transition: background .2s ease;
+
+        &:hover {
+            background: #F8FAFC;
+        }
+    }
+
+    .activity-item .activityname a,
+    .activity-item .activityname {
+        color: $thsti-text;
+        font-weight: 700;
+    }
+
+    .activity-item .activityname a:hover {
+        color: $thsti-navy;
+    }
+
+    li.activity + li.activity .activity-item {
+        border-top: 1px solid $thsti-soft;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+    }
+
+    // Completion chips: Done = green, To do = soft yellow.
+    .activity-information .btn,
+    .completion-dropdown .btn,
+    [data-region="completionrequirements"] .btn {
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 5px 12px;
+    }
+
+    .btn-subtle-success,
+    .activity-information .btn-success,
+    .completion-dropdown .btn-success {
+        background: #DCFCE7 !important;
+        color: #166534 !important;
+        border-color: #BBF7D0 !important;
+    }
+
+    .btn-subtle-body,
+    .btn-subtle-secondary,
+    .activity-information .btn-outline-secondary,
+    .completion-dropdown .btn-outline-secondary {
+        background: #FEF3C7 !important;
+        color: #92400E !important;
+        border-color: #FDE68A !important;
+    }
+
+    // Course index drawer.
+    .drawer.drawer-left,
+    .drawer.drawer-left .drawercontent,
+    .drawer.drawer-left .drawerheader {
+        background: #fff !important;
+    }
+
+    .drawer.drawer-left {
+        border-right: 1px solid $thsti-line;
+        box-shadow: none;
+    }
+
+    .courseindex .courseindex-section-title,
+    .courseindex .courseindex-section .courseindex-item {
+        border-radius: 8px;
+    }
+
+    .courseindex .courseindex-section.current,
+    .courseindex .courseindex-section .courseindex-section-title.current,
+    .courseindex .courseindex-section.current > .courseindex-section-title,
+    .courseindex .courseindex-item.pageitem,
+    .courseindex .courseindex-section-title.pageitem {
+        background: $thsti-navy !important;
+        border-color: $thsti-navy !important;
+
+        > .courseindex-link,
+        .courseindex-link,
+        .courseindex-chevron,
+        a {
+            color: #fff !important;
+        }
+    }
+
+    // Primary buttons: theme yellow with dark text.
+    .btn-primary {
+        color: #111827;
+        font-weight: 700;
+        border-radius: 8px;
+    }
+}
+
+@media (max-width: 860px) {
+    .thsti-sidebar {
+        transform: translateX(-100%);
+        box-shadow: 0 0 30px rgba(0, 0, 0, .15);
+
+        &.open {
+            transform: none;
+        }
+    }
+
+    .thsti-sidebar-toggle {
+        display: inline-flex;
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        z-index: 1036;
+        background: #fff;
+        border: 1px solid $thsti-line;
+        border-radius: 10px;
+        padding: 8px;
+        color: $thsti-text;
+        box-shadow: $thsti-shadow;
+    }
+
+    body.thsti-shell {
+        #page-wrapper-outer {
+            margin-left: 0;
+        }
+
+        .drawer.drawer-left {
+            left: 0;
+        }
+
+        #main-header {
+            margin: 10px 10px 0 60px;
+        }
+
+        #lambda-page-header {
+            margin: 16px 12px 0;
+        }
+
+        #region-main {
+            padding: 16px;
+        }
+    }
+}

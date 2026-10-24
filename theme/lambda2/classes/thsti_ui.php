@@ -242,11 +242,9 @@ class thsti_ui {
             . '<style>' . self::CSS . '</style>';
     }
 
-    /** Left sidebar. $active: dashboard|courses|forum|alerts|schedule (Calendar)|settings|help. */
-    public static function sidebar(string $active, ?array $override = null): string {
-        global $CFG;
-        $assets = $CFG->wwwroot . '/theme/lambda2/pix/assets';
-        $items = $override ?? [
+    /** Learner sidebar items: key => [label, url, svg path]. */
+    public static function sidebar_items(): array {
+        return [
             'dashboard' => ['Dashboard', self::dashboard_url(), '<path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 10v4h2v-4H7zm4-6v10h2V7h-2zm4 3v7h2v-7h-2z"/>'],
             'courses' => ['Courses', self::url('/my/courses.php'), '<path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/>'],
             'forum' => ['Discussion Forum', self::url('/my/forum.php'), '<path d="M3 4h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm18 4h1a1 1 0 0 1 1 1v10l-3-2.5h-8a2 2 0 0 1-2-2V16h7a3 3 0 0 0 3-3V8z"/>'],
@@ -255,7 +253,14 @@ class thsti_ui {
             'settings' => ['Settings', self::url('/user/preferences.php'), '<path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.4L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>'],
             'help' => ['Help', self::url('/my/help.php'), '<path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm6 13v2h2v-2h-2zm1-9a3.5 3.5 0 0 0-3.5 3.5h2A1.5 1.5 0 1 1 12 11a1 1 0 0 0-1 1v2h2v-1.2A3.5 3.5 0 0 0 12 6z"/>'],
         ];
-        $html = '<aside class="sidebar" id="sidebar"><a class="brand" href="' . s($CFG->wwwroot) . '/">'
+    }
+
+    /** Left sidebar. $active: dashboard|courses|forum|alerts|schedule (Calendar)|settings|help. */
+    public static function sidebar(string $active, ?array $override = null): string {
+        global $CFG;
+        $assets = $CFG->wwwroot . '/theme/lambda2/pix/assets';
+        $items = $override ?? self::sidebar_items();
+        $html = '<aside class="sidebar thsti-sidebar" id="sidebar"><a class="brand" href="' . s($CFG->wwwroot) . '/">'
             . '<img src="' . s($assets) . '/bric.png" alt="BRIC"><img src="' . s($assets) . '/thsti.jpg" alt="THSTI"></a>'
             . '<div class="menu-label">MENU</div><nav class="menu">';
         foreach ($items as $key => [$label, $href, $icon]) {
@@ -263,6 +268,27 @@ class thsti_ui {
                 . '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' . $icon . '</svg>' . $label . '</a>';
         }
         return $html . '</nav></aside>';
+    }
+
+    /** Faculty sidebar items: the learner menu with the faculty dashboard as "Dashboard". */
+    public static function faculty_sidebar_items(): array {
+        $items = self::sidebar_items();
+        $items['dashboard'][1] = self::url(hook_callbacks::FACULTY_DASHBOARD);
+        return $items;
+    }
+
+    /**
+     * Sidebar for Moodle's own course / activity pages (course.mustache, incourse.mustache), with a
+     * mobile toggle. Styled by theme/lambda2/scss/thsti.scss (.thsti-sidebar), not by self::CSS.
+     */
+    public static function course_shell(): string {
+        $items = hook_callbacks::is_faculty() ? self::faculty_sidebar_items() : null;
+        return self::sidebar('courses', $items)
+            . '<button type="button" class="thsti-sidebar-toggle" id="thstiSidebarToggle" aria-label="Open menu" aria-controls="sidebar">'
+            . '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>'
+            . '<script>(function(){var b=document.getElementById("thstiSidebarToggle"),s=document.getElementById("sidebar");'
+            . 'b.addEventListener("click",function(e){e.stopPropagation();s.classList.toggle("open");});'
+            . 'document.addEventListener("click",function(e){if(!e.target.closest("#sidebar")){s.classList.remove("open");}});})();</script>';
     }
 
     /** Top bar: menu button (mobile), course search, notifications bell, user menu. */
