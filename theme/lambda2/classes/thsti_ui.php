@@ -282,13 +282,44 @@ class thsti_ui {
      * mobile toggle. Styled by theme/lambda2/scss/thsti.scss (.thsti-sidebar), not by self::CSS.
      */
     public static function course_shell(): string {
+        global $PAGE;
         $items = hook_callbacks::is_faculty() ? self::faculty_sidebar_items() : null;
+        $courseid = (int)($PAGE->course->id ?? 0);
+        $config = json_encode([
+            'courseurl' => $courseid > SITEID ? self::url('/course/view.php', ['id' => $courseid]) : '',
+            'oncourse' => strpos((string)$PAGE->pagetype, 'course-view-') === 0,
+            'query' => optional_param('thstiq', '', PARAM_TEXT),
+        ]);
         return self::sidebar('courses', $items)
             . '<button type="button" class="thsti-sidebar-toggle" id="thstiSidebarToggle" aria-label="Open menu" aria-controls="sidebar">'
             . '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>'
             . '<script>(function(){var b=document.getElementById("thstiSidebarToggle"),s=document.getElementById("sidebar");'
             . 'b.addEventListener("click",function(e){e.stopPropagation();s.classList.toggle("open");});'
-            . 'document.addEventListener("click",function(e){if(!e.target.closest("#sidebar")){s.classList.remove("open");}});})();</script>';
+            . 'document.addEventListener("click",function(e){if(!e.target.closest("#sidebar")){s.classList.remove("open");}});'
+            . 'var cfg=' . $config . ';'
+            . 'function init(){var row=document.querySelector("#main-header #header-logo .row");if(!row||!cfg.courseurl){return;}'
+            . 'var f=document.createElement("form");f.className="thsti-topic-search";f.setAttribute("role","search");f.action=cfg.courseurl.split("?")[0];'
+            . 'f.innerHTML=\'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>\''
+            . '+\'<input type="search" name="thstiq" placeholder="Search topic" aria-label="Search topic in this course" autocomplete="off">\''
+            . '+\'<input type="hidden" name="id">\';'
+            . 'f.querySelector("[name=id]").value=new URL(cfg.courseurl,location.href).searchParams.get("id");'
+            . 'row.insertBefore(f,row.firstChild);var q=f.querySelector("[name=thstiq]");q.value=cfg.query||"";'
+            . 'if(!cfg.oncourse){return;}'
+            . 'f.addEventListener("submit",function(e){e.preventDefault();filter(q.value);});'
+            . 'q.addEventListener("input",function(){filter(q.value);});if(q.value){filter(q.value);}}'
+            . 'function filter(term){term=(term||"").trim().toLowerCase();var any=false;'
+            . 'document.querySelectorAll(".course-content li.section, .course-content .course-section").forEach(function(sec){'
+            . 'var acts=sec.querySelectorAll("li.activity");var title=(sec.querySelector(".sectionname")||{}).textContent||"";'
+            . 'var secmatch=term&&title.toLowerCase().indexOf(term)!==-1;var hits=0;'
+            . 'acts.forEach(function(a){var t=a.textContent.toLowerCase();var ok=!term||secmatch||t.indexOf(term)!==-1;a.style.display=ok?"":"none";if(ok&&term){hits++;}});'
+            . 'var show=!term||secmatch||hits>0;sec.style.display=show?"":"none";'
+            . 'if(term&&show){any=true;var c=sec.querySelector(".course-content-item-content.collapse");if(c&&!c.classList.contains("show")){c.classList.add("show");'
+            . 'var t=sec.querySelector("[data-bs-toggle=collapse],[data-toggle=collapse]");if(t){t.classList.remove("collapsed");t.setAttribute("aria-expanded","true");}}}});'
+            . 'var msg=document.getElementById("thstiTopicEmpty"),cc=document.querySelector(".course-content");'
+            . 'if(term&&!any&&cc){if(!msg){msg=document.createElement("div");msg.id="thstiTopicEmpty";msg.className="thsti-topic-empty";cc.parentNode.insertBefore(msg,cc);}'
+            . 'msg.textContent="No topic matches “"+term+"”.";msg.style.display="";}else if(msg){msg.style.display="none";}}'
+            . 'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",init);}else{init();}'
+            . '})();</script>';
     }
 
     /** Top bar: menu button (mobile), course search, notifications bell, user menu. */
