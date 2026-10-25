@@ -680,3 +680,10 @@ body.thsti-shell {
         }
     }
 }
+
+/* BRIC-THSTI: no lambda footer bar ("Data retention summary" etc.) on any page.
+   Hidden, not removed: the footer template also outputs the page's JavaScript. */
+#page-footer.lambda-page-footer,
+#footer-top {
+    display: none !important;
+}
