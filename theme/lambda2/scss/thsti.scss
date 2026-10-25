@@ -404,6 +404,12 @@ body.thsti-shell {
         }
     }
 
+    // Activity type icon beside the page title (e.g. the H5P play icon) is redundant here.
+    .page-context-header .page-header-image,
+    #lambda-page-header .activityiconcontainer {
+        display: none !important;
+    }
+
     #page-header,
     #lambda-page-header .card,
     #page-header .card {
