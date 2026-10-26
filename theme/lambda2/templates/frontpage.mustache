@@ -25,7 +25,7 @@
         --gold-dark: #F2B807;
         --text-dark: #111827;
         --text-body: #1F2937;
-        --text-light: #6B7280;
+        --text-light: #4B5563;
         --border-color: #E5E7EB;
         --bg-light: #F5F6F8;
         --footer-bg: #0F2652;
@@ -118,7 +118,7 @@
         text-decoration: none;
         color: var(--text-dark);
         font-weight: 500;
-        font-size: 0.9rem;
+        font-size: 1rem;
         transition: color 0.2s ease;
         display: inline-flex;
         align-items: center;
@@ -145,7 +145,7 @@
         text-decoration: none;
         color: var(--text-dark);
         font-weight: 500;
-        font-size: 0.9rem;
+        font-size: 1rem;
         padding-right: 16px;
         border-right: 1px solid #9CA3AF;
         line-height: 1.1;
@@ -162,7 +162,7 @@
         border-radius: 8px;
         font-weight: 600;
         text-decoration: none;
-        font-size: 0.88rem;
+        font-size: 0.95rem;
         display: inline-flex;
         align-items: center;
         gap: 8px;
@@ -177,7 +177,8 @@
 
     /* ---------- Hero ---------- */
     .custom-hero-banner {
-        padding: 56px 20px 28px;
+        padding: 72px 20px 80px;
+        background: radial-gradient(ellipse 70% 90% at 50% 0%, #EEF2FA 0%, #ffffff 70%);
         text-align: center;
         display: flex;
         flex-direction: column;
@@ -189,14 +190,14 @@
         background: var(--bg-light);
         border-radius: 6px;
         padding: 6px 14px;
-        font-size: 0.82rem;
+        font-size: 0.9rem;
         color: var(--text-dark);
         font-weight: 600;
         margin-bottom: 26px;
     }
 
     .hero-title {
-        font-size: 2.75rem;
+        font-size: 3.1rem;
         font-weight: 600;
         margin-bottom: 22px;
         line-height: 1.2;
@@ -205,7 +206,7 @@
     }
 
     .hero-subtitle {
-        font-size: 1rem;
+        font-size: 1.15rem;
         margin-bottom: 32px;
         color: var(--text-body);
         line-height: 1.6;
@@ -222,7 +223,7 @@
 
     .hero-cta a {
         padding: 10px 22px;
-        font-size: 0.9rem;
+        font-size: 1rem;
         font-weight: 600;
         border-radius: 8px;
         text-decoration: none;
@@ -255,54 +256,6 @@
         background: var(--bg-light);
         color: var(--text-dark);
         text-decoration: none;
-    }
-
-    /* ---------- Partners marquee ---------- */
-    .partners-section {
-        padding: 0 0 36px;
-        text-align: center;
-    }
-
-    .partners-text {
-        font-size: 0.78rem;
-        color: var(--text-light);
-        margin-bottom: 18px;
-    }
-
-    .partners-marquee {
-        overflow: hidden;
-        width: 100%;
-    }
-
-    .partners-track {
-        display: flex;
-        align-items: center;
-        gap: 56px;
-        width: max-content;
-        animation: scroll-logos 34s linear infinite;
-    }
-
-    .partners-marquee:hover .partners-track {
-        animation-play-state: paused;
-    }
-
-    @keyframes scroll-logos {
-        from { transform: translateX(0); }
-        to   { transform: translateX(-50%); }
-    }
-
-    .partner-logo {
-        height: 52px;
-        display: flex;
-        align-items: center;
-        flex: 0 0 auto;
-    }
-
-    .partner-logo img {
-        height: 100%;
-        width: auto;
-        max-width: 170px;
-        object-fit: contain;
     }
 
     /* ---------- Investment / slider banner ---------- */
@@ -345,7 +298,7 @@
     }
 
     .investment-title {
-        font-size: 2.3rem;
+        font-size: 2.6rem;
         font-weight: 600;
         color: #ffffff;
         margin-bottom: 20px;
@@ -353,7 +306,7 @@
     }
 
     .investment-description {
-        font-size: 0.95rem;
+        font-size: 1.05rem;
         color: rgba(255, 255, 255, 0.92);
         line-height: 1.6;
         margin-bottom: 30px;
@@ -366,7 +319,7 @@
         text-decoration: none;
         border-radius: 6px;
         font-weight: 600;
-        font-size: 0.85rem;
+        font-size: 0.95rem;
         display: inline-flex;
         align-items: center;
         gap: 8px;
@@ -407,13 +360,13 @@
         border-radius: 6px;
         padding: 5px 12px;
         font-weight: 600;
-        font-size: 0.78rem;
+        font-size: 0.85rem;
         color: var(--text-dark);
         margin-bottom: 14px;
     }
 
     .section-title {
-        font-size: 2.6rem;
+        font-size: 2.8rem;
         font-weight: 600;
         color: var(--navy);
         margin-bottom: 26px;
@@ -434,7 +387,7 @@
     }
 
     .about-text {
-        font-size: 0.95rem;
+        font-size: 1.08rem;
         color: var(--text-light);
         line-height: 1.75;
         margin-bottom: 26px;
@@ -515,7 +468,7 @@
 
     .courses-header-left .section-title {
         margin-bottom: 0;
-        font-size: 2.3rem;
+        font-size: 2.5rem;
     }
 
     .courses-count {
@@ -523,7 +476,7 @@
         background: var(--bg-light);
         color: var(--text-dark);
         font-weight: 600;
-        font-size: 0.78rem;
+        font-size: 0.85rem;
         padding: 5px 12px;
         border-radius: 6px;
     }
@@ -550,7 +503,7 @@
         padding: 11px 16px 11px 44px;
         border: none;
         border-radius: 999px;
-        font-size: 0.85rem;
+        font-size: 0.95rem;
         min-width: 300px;
         color: var(--text-body);
         background: #fff;
@@ -564,7 +517,7 @@
     }
 
     .courses-sort-label {
-        font-size: 0.85rem;
+        font-size: 0.95rem;
         color: var(--text-light);
     }
 
@@ -572,7 +525,7 @@
         padding: 9px 34px 9px 14px;
         border: 1px solid var(--border-color);
         border-radius: 6px;
-        font-size: 0.85rem;
+        font-size: 0.95rem;
         background: var(--bg-light) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center;
         color: var(--text-light);
         cursor: pointer;
@@ -589,8 +542,9 @@
     .course-card {
         background: #ffffff;
         border: 1px solid var(--border-color);
-        border-radius: 10px;
+        border-radius: 14px;
         padding: 12px 12px 24px;
+        box-shadow: 0 1px 3px rgba(16, 24, 40, .06), 0 1px 2px rgba(16, 24, 40, .04);
         transition: box-shadow 0.25s ease, transform 0.25s ease;
         display: flex;
         flex-direction: column;
@@ -627,7 +581,7 @@
     }
 
     .courses-grid .course-title {
-        font-size: 1.2rem;
+        font-size: 1.3rem;
         font-weight: 400;
         color: var(--text-dark);
         margin-bottom: 26px;
@@ -645,12 +599,12 @@
         gap: 8px;
         color: var(--text-dark);
         font-weight: 700;
-        font-size: 0.8rem;
+        font-size: 0.9rem;
         margin-bottom: 18px;
     }
 
     .course-description {
-        font-size: 0.88rem;
+        font-size: 0.98rem;
         color: var(--text-light);
         line-height: 1.6;
     }
@@ -680,12 +634,13 @@
 
     .faq-header .section-title {
         margin-bottom: 0;
-        font-size: 2.3rem;
+        font-size: 2.5rem;
     }
 
     .faq-items {
         border: 1px solid var(--border-color);
-        border-radius: 4px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(16, 24, 40, .05);
         overflow: hidden;
     }
 
@@ -702,7 +657,7 @@
         user-select: none;
         font-weight: 500;
         color: var(--text-body);
-        font-size: 0.92rem;
+        font-size: 1.02rem;
         transition: background 0.2s ease;
     }
 
@@ -729,7 +684,7 @@
         transition: max-height 0.35s ease, padding 0.35s ease;
         padding: 0 22px;
         color: var(--text-light);
-        font-size: 0.9rem;
+        font-size: 1rem;
         line-height: 1.75;
     }
 
@@ -772,7 +727,7 @@
     }
 
     .newsletter-title {
-        font-size: 3.4rem;
+        font-size: 3.6rem;
         font-weight: 600;
         color: #ffffff;
         margin-bottom: 28px;
@@ -809,7 +764,7 @@
         border: none;
         outline: none;
         padding: 10px 4px;
-        font-size: 0.9rem;
+        font-size: 1rem;
         background: transparent;
         color: var(--text-body);
         font-family: inherit;
@@ -822,7 +777,7 @@
         border: none;
         border-radius: 5px;
         font-weight: 600;
-        font-size: 0.85rem;
+        font-size: 0.95rem;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
@@ -850,14 +805,14 @@
     }
 
     .footer-col h3 {
-        font-size: 1.05rem;
+        font-size: 1.15rem;
         margin-bottom: 14px;
         font-weight: 700;
         color: #ffffff;
     }
 
     .footer-col p {
-        font-size: 0.85rem;
+        font-size: 0.95rem;
         line-height: 1.7;
         color: rgba(255, 255, 255, 0.85);
         max-width: 640px;
@@ -867,7 +822,7 @@
     .footer-contact-item {
         color: rgba(255, 255, 255, 0.9);
         text-decoration: none;
-        font-size: 0.82rem;
+        font-size: 0.92rem;
         display: block;
         margin-bottom: 8px;
         transition: color 0.2s ease;
@@ -891,7 +846,7 @@
     }
 
     .footer-follow-label {
-        font-size: 0.72rem;
+        font-size: 0.8rem;
         text-transform: uppercase;
         font-weight: 700;
         letter-spacing: 0.3px;
@@ -910,7 +865,7 @@
     }
 
     .footer-copyright {
-        font-size: 0.75rem;
+        font-size: 0.85rem;
         color: rgba(255, 255, 255, 0.85);
         text-align: center;
         margin-top: 10px;
@@ -1059,29 +1014,6 @@
             <a href="{{config.wwwroot}}/login/index.php" class="btn-gold">Get Started
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </a>
-        </div>
-    </section>
-
-    <section class="partners-section">
-        <p class="partners-text">In Association with</p>
-        <div class="partners-marquee">
-            <div class="partners-track">
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/thsti.jpg" alt="THSTI"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/cdsa.png" alt="CDSA"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/acti.png" alt="Act-ivd"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/cdsco.png" alt="CDSCO"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/who.png" alt="World Health Organization"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/bric.png" alt="BRIC"></div>
-                <div class="partner-logo"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/pharm.png" alt="Pharmacy Council"></div>
-                {{! duplicate set for seamless infinite scroll }}
-                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/thsti.jpg" alt=""></div>
-                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/cdsa.png" alt=""></div>
-                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/acti.png" alt=""></div>
-                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/cdsco.png" alt=""></div>
-                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/who.png" alt=""></div>
-                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/bric.png" alt=""></div>
-                <div class="partner-logo" aria-hidden="true"><img src="{{config.wwwroot}}/theme/lambda2/pix/assets/pharm.png" alt=""></div>
-            </div>
         </div>
     </section>
 
