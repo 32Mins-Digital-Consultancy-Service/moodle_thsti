@@ -428,13 +428,17 @@
         height: 62px;
         border-radius: 50%;
         background: rgba(255, 255, 255, 0.92);
-        display: none;
+        display: flex;
         align-items: center;
         justify-content: center;
+        z-index: 2;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        transition: transform 0.2s ease, background 0.2s ease;
     }
 
-    .about-video.no-thumb .play-btn {
-        display: flex;
+    .about-video:hover .play-btn {
+        transform: translate(-50%, -50%) scale(1.08);
+        background: #ffffff;
     }
 
     .about-video .play-btn::after {
@@ -1040,7 +1044,7 @@
                     <p class="about-text">The Clinical Development Services Agency (CDSA) at BRIC-THSTI works under a national mandate to strengthen the country's clinical research capacity by offering high-quality training programs.</p>
                 </div>
                 <div class="about-video" onclick="openModal('videoModal')">
-                    <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/about-video-thumb.jpg" alt="Watch: Rational Use of Medicines" onerror="this.style.display='none'; this.parentNode.classList.add('no-thumb');">
+                    <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/about-video-thumb.jpg?v=20261026" alt="Watch: Rational Use of Medicines" onerror="this.style.display='none'; this.parentNode.classList.add('no-thumb');">
                     <span class="play-btn"></span>
                 </div>
             </div>
@@ -1138,7 +1142,7 @@
             <div class="modal-body" style="padding:0;background:#000;">
                 {{! 82 MB file kept out of git: copied on the server into theme/lambda2/pix/assets/video/ }}
                 <video id="aboutVideo" controls playsinline preload="none" style="display:block;width:100%;max-height:75vh;background:#000;"
-                    poster="{{config.wwwroot}}/theme/lambda2/pix/assets/about-video-thumb.jpg">
+                    poster="{{config.wwwroot}}/theme/lambda2/pix/assets/about-video-thumb.jpg?v=20261026">
                     <source src="{{config.wwwroot}}/theme/lambda2/pix/assets/video/rational_use_of_medicine.mp4" type="video/mp4">
                     Your browser cannot play this video.
                 </video>
