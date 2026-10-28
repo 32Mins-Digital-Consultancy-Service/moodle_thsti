@@ -52,7 +52,7 @@ header('Content-Type: text/html; charset=utf-8');
 <style>
 .page-title { font-size: 24px; font-weight: 800; color: var(--navy); }
 .page-sub { font-size: 15px; color: var(--muted); margin: 4px 0 18px; max-width: 760px; }
-.scope { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.scope { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 20px; }
 .scope .panel h2 { font-size: 15px; margin-bottom: 4px; }
 .scope .panel p { font-size: 14px; color: var(--body); line-height: 1.55; }
 .scope .panel.forum { border-left: 4px solid var(--navy); }
@@ -87,10 +87,6 @@ header('Content-Type: text/html; charset=utf-8');
     <p class="page-sub">Ask subject-related questions and discuss course topics with fellow learners and our subject matter experts (SMEs).</p>
 
     <div class="scope">
-        <div class="panel forum">
-            <h2>Discussion Forum: academic questions</h2>
-            <p>Questions about the course content, concepts, regulations or case studies. Answered by subject matter experts and peers.</p>
-        </div>
         <div class="panel help">
             <h2>Help: platform &amp; technical support</h2>
             <p>Login, password, video playback, progress or certificate issues are handled by the support team.</p>

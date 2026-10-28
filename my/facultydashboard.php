@@ -230,7 +230,7 @@ header('Content-Type: text/html; charset=utf-8');
 .welcome h1 { font-size: 24px; font-weight: 800; color: var(--navy); }
 .welcome p { font-size: 15px; color: var(--muted); margin-top: 2px; }
 
-.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 20px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
 .kpi { border-radius: 16px; padding: 18px; display: flex; align-items: center; gap: 14px; color: #fff; }
 .kpi .ic { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; }
 .kpi .val { font-size: 26px; font-weight: 800; line-height: 1.05; }
@@ -285,7 +285,7 @@ a.row-item:hover .t { color: var(--navy); text-decoration: underline; }
 .reports .grp { font-size: 12.5px; color: var(--muted); font-weight: 700; margin-top: 8px; }
 .card .empty { border: 0; background: transparent; padding: 20px 10px; }
 
-@media (max-width: 1350px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 1350px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 1280px) { .grid { grid-template-columns: 1fr; } }
 @media (max-width: 900px) { .fcourses { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
@@ -306,8 +306,6 @@ a.row-item:hover .t { color: var(--navy); text-decoration: underline; }
             <div><div class="val"><?php echo count($taught); ?></div><div class="lbl">Courses<br>I teach</div></div></div>
         <div class="kpi k2"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.7 0-6 1.3-6 4v2h6v-2c0-1.1.4-2.2 1.2-3-.4 0-.8-1-1.2-1zm8 0c-3.3 0-8 1.7-8 5v2h16v-2c0-3.3-4.7-5-8-5z"/></svg></div>
             <div><div class="val"><?php echo count($alllearners); ?></div><div class="lbl">Enrolled<br>learners</div></div></div>
-        <div class="kpi k3"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div>
-            <div><div class="val"><?php echo $avgcompletion; ?>%</div><div class="lbl">Average<br>progress</div></div></div>
         <div class="kpi k4"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><polyline points="5 12 10 17 19 7"/></svg></div>
             <div><div class="val"><?php echo $totalcompleted; ?></div><div class="lbl">Course<br>completions</div></div></div>
         <div class="kpi k5"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M3 4h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></div>
