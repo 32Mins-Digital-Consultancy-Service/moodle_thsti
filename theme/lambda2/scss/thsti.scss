@@ -12,50 +12,35 @@ $thsti-line: #E5E7EB;
 
 /* ---------- Activity navigation bar ---------- */
 .thsti-actnav {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    display: flex;
+    justify-content: center;
     align-items: center;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 14px;
     margin: 36px 0 12px;
-    padding-top: 22px;
+    padding-top: 24px;
     border-top: 1px solid $thsti-line;
 
-    .thsti-actnav-right {
-        display: flex;
-        justify-content: flex-end;
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-width: 150px;
+        height: 46px;
+        padding: 0 20px;
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+        white-space: nowrap;
     }
 
     .thsti-actnav-prev,
     .thsti-actnav-next {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        max-width: 100%;
-        padding: 10px 16px;
         border: 1px solid $thsti-navy;
-        border-radius: 8px;
         background: #fff;
         color: $thsti-navy;
-        font-weight: 600;
-        text-align: left;
-        line-height: 1.25;
-
-        span {
-            display: block;
-            min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        small {
-            display: block;
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            color: $thsti-muted;
-        }
 
         svg {
             flex: 0 0 auto;
@@ -66,43 +51,31 @@ $thsti-line: #E5E7EB;
             background: $thsti-navy;
             color: #fff;
             text-decoration: none;
-
-            small {
-                color: rgba(255, 255, 255, 0.8);
-            }
         }
-    }
 
-    .thsti-actnav-side {
-        min-width: 0;
-    }
-
-    .thsti-actnav-prev,
-    .thsti-actnav-next {
-        max-width: 100%;
-        min-width: 0;
-    }
-
-    .thsti-actnav-next {
-        text-align: right;
+        &.is-disabled,
+        &.is-disabled:hover {
+            border-color: $thsti-line;
+            background: #fff;
+            color: #9CA3AF;
+            cursor: default;
+        }
     }
 
     .thsti-actnav-back {
-        padding: 12px 22px;
-        font-weight: 700;
-        white-space: nowrap;
+        min-width: 180px;
     }
 }
 
-@media (max-width: 767.98px) {
-    .thsti-actnav {
-        grid-template-columns: 1fr 1fr;
+@media (max-width: 575.98px) {
+    .thsti-actnav .btn {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
 
-        .thsti-actnav-back {
-            grid-column: 1 / -1;
-            grid-row: 1;
-            justify-self: center;
-        }
+    .thsti-actnav .thsti-actnav-back {
+        order: -1;
+        flex-basis: 100%;
     }
 }
 

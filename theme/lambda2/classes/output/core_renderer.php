@@ -353,15 +353,18 @@ class core_renderer extends \theme_boost\output\core_renderer {
 				if ($cm->id == $current->id) {
 					$arrowl = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
 					$arrowr = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
-					if (isset($cms[$i - 1])) {
-						$p = $cms[$i - 1];
-						$prev = '<a class="btn thsti-actnav-prev" href="'.$p->url->out().'" title="'.s($p->get_formatted_name()).'">'.$arrowl
-							.'<span><small>'.get_string('previous').'</small>'.s($p->get_formatted_name()).'</span></a>';
-					}
-					if (isset($cms[$i + 1])) {
-						$n = $cms[$i + 1];
-						$next = '<a class="btn thsti-actnav-next" href="'.$n->url->out().'" title="'.s($n->get_formatted_name()).'">'
-							.'<span><small>'.get_string('next').'</small>'.s($n->get_formatted_name()).'</span>'.$arrowr.'</a>';
+					// Plain "Previous" / "Next" (the lesson name is in the tooltip); a missing side is drawn
+					// disabled so "Back to course" stays centred.
+					$prevcm = $cms[$i - 1] ?? null;
+					$nextcm = $cms[$i + 1] ?? null;
+					$prev = $prevcm
+						? '<a class="btn thsti-actnav-prev" href="'.$prevcm->url->out().'" title="'.s($prevcm->get_formatted_name()).'">'.$arrowl.'<span>'.get_string('previous').'</span></a>'
+						: '<span class="btn thsti-actnav-prev is-disabled" aria-disabled="true">'.$arrowl.'<span>'.get_string('previous').'</span></span>';
+					$next = $nextcm
+						? '<a class="btn thsti-actnav-next" href="'.$nextcm->url->out().'" title="'.s($nextcm->get_formatted_name()).'"><span>'.get_string('next').'</span>'.$arrowr.'</a>'
+						: '<span class="btn thsti-actnav-next is-disabled" aria-disabled="true"><span>'.get_string('next').'</span>'.$arrowr.'</span>';
+					if (!$prevcm && !$nextcm) {
+						$prev = $next = '';
 					}
 					break;
 				}
@@ -371,7 +374,7 @@ class core_renderer extends \theme_boost\output\core_renderer {
 			return '<p class="text-center mt-4 lambda-btc">'.$back.'</p>';
 		}
 		return '<nav class="thsti-actnav lambda-btc" aria-label="'.s(get_string('activitynavigation', 'course')).'">'
-			.'<div class="thsti-actnav-side">'.$prev.'</div>'.$back.'<div class="thsti-actnav-side thsti-actnav-right">'.$next.'</div></nav>';
+			.$prev.$back.$next.'</nav>';
     }
 
 	function theme_lambda2_get_coursename()

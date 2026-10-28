@@ -181,6 +181,12 @@ class hook_callbacks {
         if (during_initial_install() || !isloggedin() || isguestuser() || CLI_SCRIPT || AJAX_SCRIPT) {
             return;
         }
+        // Moodle's "My courses" page is replaced by the Courses page (enrolled + available courses).
+        if ($_SERVER['REQUEST_METHOD'] === 'GET' && $PAGE->has_set_url()
+                && preg_match('~/my/courses\.php$~', $PAGE->url->get_path(false))) {
+            redirect(new moodle_url('/my/allcourses.php'));
+        }
+
         if (!self::is_student()) {
             if (self::is_dashboard_page() && $_SERVER['REQUEST_METHOD'] === 'GET' && self::is_faculty()) {
                 redirect(new moodle_url(self::FACULTY_DASHBOARD));
