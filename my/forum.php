@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * BRIC-THSTI "Academic Support": entry point to the Ticketing and Monitoring System
+ * BRIC-THSTI "Academic Forum": entry point to the Ticketing and Monitoring System
  * (local_coursetickets), which works per course.
  *
  * One course with tickets → straight to that course's tickets.
@@ -40,7 +40,7 @@ if (isguestuser()) {
 $PAGE->set_context(context_system::instance());
 $PAGE->set_url(new moodle_url('/my/forum.php'));
 $PAGE->set_pagelayout('embedded');
-$PAGE->set_title('Academic Support');
+$PAGE->set_title('Academic Forum');
 
 $pluginready = class_exists('\local_coursetickets\manager');
 $showlist = optional_param('list', 0, PARAM_BOOL);
@@ -87,7 +87,7 @@ header('Content-Type: text/html; charset=utf-8');
 <!DOCTYPE html>
 <html lang="<?php echo s(current_language()); ?>">
 <head>
-<?php echo thsti_ui::head('Academic Support'); ?>
+<?php echo thsti_ui::head('Academic Forum'); ?>
 <style>
 .page-title { font-size: 26px; font-weight: 800; color: var(--navy); }
 .page-sub { font-size: 15px; color: var(--muted); margin: 4px 0 20px; max-width: 760px; }
@@ -119,13 +119,13 @@ header('Content-Type: text/html; charset=utf-8');
 <main class="main">
     <?php echo thsti_ui::topbar(); ?>
 
-    <h1 class="page-title">Academic Support</h1>
+    <h1 class="page-title">Academic Forum</h1>
     <p class="page-sub">Raise a query about your course and track its status until our subject matter experts resolve it.</p>
 
     <?php if (!$pluginready) : ?>
-        <div class="empty">Academic Support is not available yet. Please try again later.</div>
+        <div class="empty">Academic Forum is not available yet. Please try again later.</div>
     <?php elseif (!$items) : ?>
-        <div class="empty">Academic Support is not enabled for your courses yet.</div>
+        <div class="empty">Academic Forum is not enabled for your courses yet.</div>
     <?php else : ?>
         <div class="list">
             <?php foreach ($items as $it) : $c = $it->counts; ?>

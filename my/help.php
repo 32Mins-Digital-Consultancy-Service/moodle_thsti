@@ -16,7 +16,7 @@
 
 /**
  * BRIC-THSTI learner "Help": general and technical / platform support.
- * Subject (academic) questions belong in Academic Support (my/forum.php).
+ * Subject (academic) questions belong in Academic Forum (my/forum.php).
  *
  * @package   core_my
  * @copyright 2026 32Mins Digital Consultancy Services
@@ -113,8 +113,8 @@ details .ans { padding: 0 16px 16px; font-size: 14.5px; color: var(--body); line
             </div>
             <div class="panel note">
                 <h2>Question about the course content?</h2>
-                <p style="font-size:14px;color:var(--body);margin-top:6px;line-height:1.6">Academic and subject questions are answered by our subject matter experts in Academic Support.</p>
-                <a class="btn outline" href="<?php echo s(thsti_ui::url('/my/forum.php')); ?>">Go to Academic Support</a>
+                <p style="font-size:14px;color:var(--body);margin-top:6px;line-height:1.6">Academic and subject questions are answered by our subject matter experts in Academic Forum.</p>
+                <a class="btn outline" href="<?php echo s(thsti_ui::url('/my/forum.php')); ?>">Go to Academic Forum</a>
             </div>
         </div>
     </div>
