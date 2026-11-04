@@ -290,7 +290,9 @@ class thsti_ui {
             'oncourse' => strpos((string)$PAGE->pagetype, 'course-view-') === 0,
             'query' => optional_param('thstiq', '', PARAM_TEXT),
         ]);
-        return self::sidebar('courses', $items)
+        // The ticketing plugin's pages belong to "Academic Support", other course pages to "Courses".
+        $active = strpos((string)$PAGE->pagetype, 'local-coursetickets') === 0 ? 'forum' : 'courses';
+        return self::sidebar($active, $items)
             . '<button type="button" class="thsti-sidebar-toggle" id="thstiSidebarToggle" aria-label="Open menu" aria-controls="sidebar">'
             . '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>'
             . '<script>(function(){var b=document.getElementById("thstiSidebarToggle"),s=document.getElementById("sidebar");'
