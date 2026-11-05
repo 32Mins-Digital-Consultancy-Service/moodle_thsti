@@ -781,3 +781,31 @@ function theme_lambda2_get_courses_count($catid) {
     }
     return count($courses);
 }
+
+/**
+ * BRIC-THSTI registration form: extra sections on /login/signup.php (see \theme_lambda2\thsti_signup).
+ *
+ * @param MoodleQuickForm $mform
+ */
+function theme_lambda2_extend_signup_form($mform) {
+    \theme_lambda2\thsti_signup::extend_form($mform);
+}
+
+/**
+ * BRIC-THSTI registration form: validation of the extra sections.
+ *
+ * @param array $data
+ * @return array errors
+ */
+function theme_lambda2_validate_extend_signup_form($data) {
+    return \theme_lambda2\thsti_signup::validate($data);
+}
+
+/**
+ * BRIC-THSTI registration form: store the extra answers on the new account.
+ *
+ * @param stdClass $data the validated signup data, about to be saved as the user
+ */
+function theme_lambda2_post_signup_requests($data) {
+    \theme_lambda2\thsti_signup::prepare_user($data);
+}

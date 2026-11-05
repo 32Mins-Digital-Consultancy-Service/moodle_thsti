@@ -19,7 +19,8 @@
 
     BRIC-THSTI override of core/loginform (same context as core; see lib/templates/loginform.mustache).
     Logo, "Welcome Learner!", username/password with icons and a show/hide toggle,
-    Forgot Password, yellow Log in button, OAuth2 providers ("Sign in with Gmail"), Sign Up link.
+    Forgot Password, yellow Log in button, OAuth2 providers ("Sign in with Gmail"),
+    then "or" / "New User?" / Register Here (the registration form on /login/signup.php). No guest login.
 
     Example context (json):
     {
@@ -61,7 +62,7 @@
     .thsti-loginform .tl-eye .tl-eye-open { display: none; }
     .thsti-loginform .tl-eye.is-visible .tl-eye-open { display: block; }
     .thsti-loginform .tl-eye.is-visible .tl-eye-closed { display: none; }
-    .thsti-loginform .tl-forgot { text-align: right; margin: -6px 0 36px; }
+    .thsti-loginform .tl-forgot { text-align: right; margin: -6px 0 28px; }
     .thsti-loginform .tl-forgot a { color: #102A5C; font-size: 0.85rem; font-weight: 500; text-decoration: none; }
     .thsti-loginform .tl-forgot a:hover { text-decoration: underline; }
     .thsti-loginform .tl-btn-primary {
@@ -77,10 +78,16 @@
     }
     .thsti-loginform .tl-btn-idp:hover { background: #F5F6F8; color: #111827; text-decoration: none; }
     .thsti-loginform .tl-btn-idp img { width: 20px; height: 20px; }
-    .thsti-loginform .tl-signup { text-align: center; font-size: 0.8rem; font-weight: 600; margin-top: 30px; }
-    .thsti-loginform .tl-signup a { color: #102A5C; font-weight: 700; text-decoration: underline; margin-left: 4px; }
-    .thsti-loginform .tl-guest { text-align: center; margin-top: 12px; }
-    .thsti-loginform .tl-guest button { background: none; border: 0; color: #102A5C; font-size: 0.8rem; text-decoration: underline; cursor: pointer; font-family: inherit; }
+    .thsti-loginform .tl-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0 16px; color: #6B7280; font-size: 0.8rem; font-weight: 600; }
+    .thsti-loginform .tl-divider::before, .thsti-loginform .tl-divider::after { content: ""; flex: 1; height: 1px; background: #E5E7EB; }
+    .thsti-loginform .tl-register { text-align: center; }
+    .thsti-loginform .tl-register p { font-size: 0.88rem; font-weight: 700; color: #111827; margin: 0 0 10px; }
+    .thsti-loginform .tl-btn-register {
+        display: flex; align-items: center; justify-content: center; width: 100%; height: 46px; border: 1px solid #102A5C;
+        border-radius: 6px; color: #102A5C; font-size: 0.92rem; font-weight: 700; text-decoration: none; background: #fff;
+        transition: background 0.2s ease, color 0.2s ease;
+    }
+    .thsti-loginform .tl-btn-register:hover { background: #102A5C; color: #fff; text-decoration: none; }
     .thsti-loginform .alert { font-size: 0.85rem; border-radius: 6px; margin-bottom: 18px; }
     .thsti-loginform .tl-instructions { font-size: 0.8rem; color: #6B7280; margin-top: 18px; }
 </style>
@@ -150,22 +157,12 @@
         </div>
     {{/hasidentityproviders}}
 
-    {{#cansignup}}
-        <div class="tl-signup">Don't have an account? <a href="{{signupurl}}">Sign Up</a> &rsaquo;</div>
-    {{/cansignup}}
+    <div class="tl-divider"><span>or</span></div>
+    <div class="tl-register">
+        <p>New User?</p>
+        <a class="tl-btn-register" href="{{config.wwwroot}}/login/signup.php">Register Here</a>
+    </div>
 
-    {{#canloginasguest}}
-        <form action="{{loginurl}}" method="post" id="guestlogin" class="tl-guest">
-            <input type="hidden" name="logintoken" value="{{logintoken}}">
-            <input type="hidden" name="username" value="guest" />
-            <input type="hidden" name="password" value="guest" />
-            <button type="submit" id="loginguestbtn">{{#str}}loginguest{{/str}}</button>
-        </form>
-    {{/canloginasguest}}
-
-    {{#hasinstructions}}
-        <div class="tl-instructions">{{{instructions}}}</div>
-    {{/hasinstructions}}
 </div>
 {{#js}}
     {{^error}}
@@ -196,8 +193,5 @@
     })();
     require(['core_form/submit'], function(Submit) {
         Submit.init("loginbtn");
-        {{#canloginasguest}}
-            Submit.init("loginguestbtn");
-        {{/canloginasguest}}
     });
 {{/js}}

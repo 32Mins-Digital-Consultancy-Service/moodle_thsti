@@ -77,7 +77,18 @@
         justify-content: center;
     }
 
+    /* Registration form (/login/signup.php): wider card, photo stays in view while the form scrolls */
+    body#page-login-signup .thsti-login { align-items: flex-start; }
+    body#page-login-signup .thsti-login-card {
+        max-width: 1180px; grid-template-columns: 380fr 800fr; overflow: clip; align-items: start;
+    }
+    body#page-login-signup .thsti-login-media { position: sticky; top: 0; height: 100vh; max-height: 900px; }
+    body#page-login-signup .thsti-login-body { padding: 36px 40px 32px; justify-content: flex-start; }
+
     @media (max-width: 768px) {
+        body#page-login-signup .thsti-login-card { grid-template-columns: 1fr; }
+        body#page-login-signup .thsti-login-media { position: static; height: 160px; }
+        body#page-login-signup .thsti-login-body { padding: 24px 18px; }
         .thsti-login { padding: 16px; align-items: flex-start; }
         .thsti-login-card { grid-template-columns: 1fr; min-height: 0; }
         .thsti-login-media { height: 180px; background-position: center 35%; }
