@@ -20,7 +20,7 @@
  * Learners see this page the first time they open a course in a session
  * (theme_lambda2\hook_callbacks). It shows the course hero (title, rating, language,
  * duration, progress, summary, Continue Learning / Enrol button), what you will learn,
- * the syllabus, skills, instructors and learner reviews.
+ * the syllabus, skills, faculty profile (links to course/faculty.php) and learner reviews.
  *
  * NOTE: not course/overview.php - that is Moodle 5.0's own "Course activities overview" page.
  *
@@ -38,6 +38,7 @@ require_once($CFG->libdir . '/completionlib.php');
 require_once($CFG->libdir . '/enrollib.php');
 require_once($CFG->dirroot . '/course/lib.php');
 
+use theme_lambda2\thsti_faculty;
 use theme_lambda2\thsti_ui;
 
 $courseid = optional_param('id', 0, PARAM_INT);
@@ -197,16 +198,6 @@ foreach ($modinfo->get_section_info_all() as $section) {
     ];
 }
 
-// Instructors.
-$userfields = \core_user\fields::for_userpic()->including('description', 'descriptionformat')->get_sql('u', false, '', '', false)->selects;
-$instructors = $DB->get_records_sql("
-    SELECT DISTINCT $userfields
-      FROM {role_assignments} ra
-      JOIN {role} r ON r.id = ra.roleid
-      JOIN {user} u ON u.id = ra.userid
-     WHERE ra.contextid = :ctx AND r.archetype IN ('editingteacher', 'teacher') AND u.deleted = 0 AND u.suspended = 0",
-    ['ctx' => $context->id]);
-
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
@@ -259,8 +250,11 @@ a.item:hover { background: var(--soft); color: var(--navy); }
 .item.none { color: var(--muted); font-style: italic; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .tag { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 12px; color: var(--body); }
-.inst { display: flex; gap: 14px; align-items: flex-start; margin-top: 14px; }
-.inst img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: 0 0 48px; background: var(--soft); }
+.inst { display: flex; gap: 14px; align-items: center; margin-top: 10px; padding: 6px; border-radius: 10px; }
+a.inst:hover { background: var(--soft); }
+a.inst:hover .n { color: var(--navy); text-decoration: underline; }
+.fac-all { font-size: 12.5px; font-weight: 700; color: var(--navy); text-decoration: underline; }
+.inst img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: 0 0 56px; background: var(--soft); }
 .inst .n { font-size: 13.5px; font-weight: 700; margin-bottom: 3px; }
 .inst .b { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 .rev-head { display: flex; justify-content: space-between; align-items: baseline; }
@@ -373,23 +367,16 @@ a.item:hover { background: var(--soft); color: var(--navy); }
             </section>
 
             <section class="panel">
-                <h2>Course Instructors</h2>
-                <?php if (!$instructors) : ?>
-                    <p class="muted-note">Instructor details will be added soon.</p>
-                <?php endif; ?>
-                <?php foreach ($instructors as $inst) :
-                    $pic = new user_picture($inst);
-                    $pic->size = 100;
-                    $bio = shorten_text(html_to_text(format_text((string)$inst->description, $inst->descriptionformat,
-                        ['context' => context_user::instance($inst->id, IGNORE_MISSING) ?: $context]), 0, false), 220);
-                    ?>
-                    <div class="inst">
-                        <img src="<?php echo s($pic->get_url($PAGE)->out(false)); ?>" alt="">
+                <div class="rev-head"><h2>Faculty Profile</h2>
+                    <a class="fac-all" href="<?php echo s(thsti_ui::url('/course/faculty.php', ['id' => $course->id])); ?>">View all</a></div>
+                <?php foreach (thsti_faculty::FACULTY as $slug => $fac) : ?>
+                    <a class="inst" href="<?php echo s(thsti_ui::url('/course/faculty.php', ['id' => $course->id]) . '#' . $slug); ?>">
+                        <img src="<?php echo s(thsti_faculty::photo_url($slug)); ?>" alt="">
                         <div>
-                            <div class="n"><?php echo s(fullname($inst)); ?></div>
-                            <div class="b"><?php echo $bio !== '' ? s($bio) : 'Course instructor'; ?></div>
+                            <div class="n"><?php echo s($fac['name']); ?></div>
+                            <div class="b"><?php echo s($fac['role']); ?></div>
                         </div>
-                    </div>
+                    </a>
                 <?php endforeach; ?>
             </section>
 
