@@ -38,6 +38,7 @@ require_once($CFG->libdir . '/completionlib.php');
 require_once($CFG->libdir . '/enrollib.php');
 require_once($CFG->dirroot . '/course/lib.php');
 
+use theme_lambda2\thsti_coursereg;
 use theme_lambda2\thsti_faculty;
 use theme_lambda2\thsti_ui;
 
@@ -93,11 +94,16 @@ foreach (enrol_get_instances($course->id, true) as $instance) {
 if ($canenter) {
     $btnlabel = ($percent !== null && $percent >= 100) ? 'Review Course' : (($percent ?? 0) > 0 ? 'Continue Learning' : 'Start Learning');
     $btnurl = thsti_ui::url('/course/view.php', ['id' => $course->id]);
+} else if (!thsti_coursereg::is_registered($course->id)) {
+    // Learners fill in the Short Course Registration Form first (course/registration.php).
+    $btnlabel = 'Register for this Course';
+    $btnurl = thsti_ui::url('/course/registration.php', ['id' => $course->id]);
 } else if ($canselfenrol) {
     $btnlabel = 'Enrol Now';
     $btnurl = thsti_ui::url('/enrol/index.php', ['id' => $course->id]);
 } else {
-    $btnlabel = 'Enrolment closed';
+    // Registered; THSTI enrols them (no self enrolment on this course).
+    $btnlabel = 'Registration received';
     $btnurl = '';
 }
 
@@ -300,6 +306,10 @@ a.inst:hover .n { color: var(--navy); text-decoration: underline; }
                 <div class="pct"><?php echo $p; ?>% completed</div>
             <?php elseif ($isenrolled) : ?>
                 <div class="pct">You are enrolled in this course</div>
+            <?php elseif (!$canenter && thsti_coursereg::is_registered($course->id)) : ?>
+                <div class="pct">Your registration has been received<?php echo $canselfenrol ? '' : '. THSTI will confirm your enrolment'; ?>.
+                    <a href="<?php echo s(thsti_ui::url('/course/registration.php', ['id' => $course->id])); ?>"
+                        style="text-decoration:underline">Update details</a></div>
             <?php endif; ?>
             <?php if (trim(strip_tags($summary)) !== '') : ?>
                 <div class="summary clamped" id="summary"><?php echo $summary; ?></div>

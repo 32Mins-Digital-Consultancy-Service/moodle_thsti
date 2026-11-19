@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Sets up the BRIC-THSTI registration form (/login/signup.php).
+ * Sets up the BRIC-THSTI sign-up form (/login/signup.php) and course registration form (course/registration.php).
  *
- * Creates the "Course registration" profile fields that store the form's answers (safe to run again).
+ * Creates the "Course registration" profile fields that store the forms' answers (safe to run again).
  * With --enable it also turns on email-based self-registration, allows login by email
  * and hides the guest login button.
  *
@@ -31,8 +31,11 @@
 define('CLI_SCRIPT', true);
 require(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
-require_once(__DIR__ . '/../classes/thsti_signup.php'); // Works before the class cache knows the new class.
+// Load directly: works before the class cache knows these classes.
+require_once(__DIR__ . '/../classes/thsti_signup.php');
+require_once(__DIR__ . '/../classes/thsti_coursereg.php');
 
+use theme_lambda2\thsti_coursereg;
 use theme_lambda2\thsti_signup;
 
 [$options] = cli_get_params(['enable' => false, 'help' => false], ['h' => 'help']);
@@ -54,7 +57,7 @@ if (!$category) {
 
 $sortorder = (int)$DB->get_field_sql('SELECT COALESCE(MAX(sortorder), 0) FROM {user_info_field} WHERE categoryid = ?',
     [$category->id]);
-foreach (thsti_signup::PROFILE_FIELDS as $shortname => $name) {
+foreach (thsti_coursereg::PROFILE_FIELDS + thsti_signup::PROFILE_FIELDS as $shortname => $name) {
     if ($DB->record_exists('user_info_field', ['shortname' => $shortname])) {
         cli_writeln("  exists: $shortname");
         continue;

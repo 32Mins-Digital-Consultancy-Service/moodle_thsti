@@ -17,9 +17,10 @@
 {{!
     @template theme_lambda2/core/signup_form_layout
 
-    BRIC-THSTI "Short Course Registration Form" (/login/signup.php), shown in the login page's split card.
-    The form (core fields + \theme_lambda2\thsti_signup) is split into sections by the script below;
-    each section opens after the previous one is complete. Without JavaScript it is one long form.
+    BRIC-THSTI "THSTI Learning Management System User Registration Form" (/login/signup.php),
+    shown in the login page's split card. Fields (core + \theme_lambda2\thsti_signup) are put in the form's
+    order by the script below; the username and "email again" fields are filled from the email address
+    and hidden, the city is not asked. Without JavaScript all of Moodle's fields show.
 
     Example context (json):
     {
@@ -33,102 +34,51 @@
     .thsti-signup, .thsti-signup * { font-family: 'Manrope', 'Segoe UI', Tahoma, sans-serif !important; }
     .thsti-signup .ts-logo { display: flex; align-items: center; gap: 6px; margin-bottom: 22px; }
     .thsti-signup .ts-logo img { height: 34px; width: auto; }
-    .thsti-signup .ts-org { font-size: 0.8rem; font-weight: 700; color: #102A5C; text-transform: uppercase; letter-spacing: 0.4px; margin: 0; }
-    .thsti-signup .ts-heading { font-size: 1.6rem; font-weight: 800; color: #111827; margin: 4px 0 4px; letter-spacing: -0.3px; }
-    .thsti-signup .ts-sub { font-size: 0.85rem; color: #6B7280; margin: 0 0 6px; }
-    .thsti-signup .ts-login { font-size: 0.85rem; font-weight: 600; margin: 0 0 22px; }
+    .thsti-signup .ts-org { font-size: 0.78rem; font-weight: 700; color: #102A5C; text-transform: uppercase; letter-spacing: 0.4px; margin: 0; }
+    .thsti-signup .ts-heading { font-size: 1.6rem; font-weight: 800; color: #111827; margin: 4px 0 2px; letter-spacing: -0.3px; }
+    .thsti-signup .ts-sub { font-size: 0.88rem; color: #4B5563; margin: 0 0 4px; line-height: 1.5; }
+    .thsti-signup .ts-login { font-size: 0.85rem; font-weight: 600; margin: 0 0 20px; }
     .thsti-signup .ts-login a { color: #102A5C; font-weight: 700; }
-
-    /* Step indicator */
-    .thsti-signup .ts-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 22px; counter-reset: step; }
-    .thsti-signup .ts-steps li { flex: 1; min-width: 0; }
-    .thsti-signup .ts-steps button {
-        width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; background: none; border: 0;
-        padding: 0; text-align: left; cursor: default; color: #9CA3AF; font-size: 0.72rem; font-weight: 700; line-height: 1.3;
-    }
-    .thsti-signup .ts-steps button::before { content: ""; display: block; width: 100%; height: 4px; border-radius: 4px; background: #E5E7EB; }
-    .thsti-signup .ts-steps .is-done button { color: #102A5C; cursor: pointer; }
-    .thsti-signup .ts-steps .is-done button::before { background: #102A5C; }
-    .thsti-signup .ts-steps .is-active button { color: #111827; }
-    .thsti-signup .ts-steps .is-active button::before { background: #FFC72C; }
-
-    /* Sections */
-    .thsti-signup .ts-step { display: none; grid-template-columns: 1fr 1fr; gap: 0 16px; }
-    .thsti-signup .ts-step.is-active { display: grid; }
-    .thsti-signup .ts-step > * { grid-column: 1 / -1; min-width: 0; }
-    .thsti-signup .ts-step > .ts-half { grid-column: auto; }
-    .thsti-signup .ts-step-title { font-size: 1.1rem; font-weight: 800; color: #102A5C; margin: 0 0 2px; }
-    .thsti-signup .ts-step-intro { font-size: 0.85rem; color: #6B7280; margin: 0 0 16px; }
     .thsti-signup .ts-hidden { display: none !important; }
+
+    .thsti-signup .ts-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .thsti-signup .ts-fields > * { grid-column: 1 / -1; min-width: 0; }
+    .thsti-signup .ts-fields > .ts-half { grid-column: auto; }
 
     /* Moodle form items */
     .thsti-signup form .fitem { margin-bottom: 14px; }
     .thsti-signup form .fitem > .col-md-3, .thsti-signup form .fitem > .col-md-9 { flex: 0 0 100%; max-width: 100%; padding: 0; }
     .thsti-signup form .fitem.row { margin-left: 0; margin-right: 0; }
-    .thsti-signup form .col-form-label, .thsti-signup form .fitem label.col-form-label {
-        font-size: 0.8rem; font-weight: 600; color: #111827; padding: 0 0 6px; display: flex; align-items: center; gap: 2px; flex-wrap: wrap;
-    }
-    .thsti-signup form .col-form-label small { font-weight: 500; color: #6B7280; margin-left: 4px; }
+    .thsti-signup form .col-form-label { font-size: 0.8rem; font-weight: 600; color: #111827; padding: 0 0 6px; display: flex; align-items: center; gap: 2px; }
     .thsti-signup form .form-control, .thsti-signup form .form-select, .thsti-signup form select.custom-select {
         width: 100%; height: 42px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 0.92rem; color: #111827; background-color: #fff; box-shadow: none;
     }
-    .thsti-signup form textarea.form-control { height: auto; min-height: 76px; padding-top: 10px; }
-    .thsti-signup form .form-control:focus, .thsti-signup form .form-select:focus, .thsti-signup form select:focus {
-        border-color: #102A5C; box-shadow: 0 0 0 3px rgba(16, 42, 92, 0.12); outline: none;
-    }
+    .thsti-signup form .form-control:focus, .thsti-signup form select:focus { border-color: #102A5C; box-shadow: 0 0 0 3px rgba(16, 42, 92, 0.12); outline: none; }
     .thsti-signup form .form-control.is-invalid, .thsti-signup form select.is-invalid { border-color: #DC2626; }
     .thsti-signup form .invalid-feedback, .thsti-signup .ts-err { font-size: 0.78rem; color: #DC2626; font-weight: 600; margin-top: 4px; }
     .thsti-signup .ts-err:empty { display: none; }
-    .thsti-signup form .text-danger .icon, .thsti-signup form .req { color: #DC2626; font-size: 0.6rem; }
-    .thsti-signup .ts-help { color: #6B7280; font-size: 0.78rem; }
-    .thsti-signup #fitem_id_passwordpolicyinfo { font-size: 0.78rem; color: #6B7280; margin: 0 0 6px; }
-    .thsti-signup #fitem_id_thstilicensehelp { margin-top: -10px; }
+    .thsti-signup form .text-danger .icon { color: #DC2626; font-size: 0.6rem; }
+    .thsti-signup .ts-hint { display: block; font-size: 0.76rem; font-style: italic; color: #9CA3AF; margin-top: 5px; }
+    .thsti-signup #fitem_id_passwordpolicyinfo { font-size: 0.76rem; color: #6B7280; margin: -4px 0 12px; }
 
-    /* Radio choices as chips */
-    .thsti-signup form [id^="fgroup_id_"] .form-check-inline {
-        display: inline-flex; align-items: center; gap: 6px; border: 1px solid #D1D5DB; border-radius: 999px;
-        padding: 6px 12px; margin: 0 6px 6px 0; font-size: 0.85rem; cursor: pointer; background: #fff;
+    /* Agreement */
+    .thsti-signup [data-fieldtype="checkbox"] .form-check { display: flex; gap: 10px; align-items: flex-start; }
+    .thsti-signup [data-fieldtype="checkbox"] .form-check-input { margin-top: 4px; flex: 0 0 auto; accent-color: #102A5C; }
+    .thsti-signup [data-fieldtype="checkbox"] label { font-size: 0.88rem; line-height: 1.5; }
+    .thsti-signup .ts-fields a { color: #102A5C !important; font-weight: 700; text-decoration: underline; }
+
+    /* Button */
+    .thsti-signup form #id_submitbutton {
+        width: 100%; height: 48px; border: 0; border-radius: 6px; background: #FFC72C; color: #111827; font-weight: 700; font-size: 0.95rem;
     }
-    .thsti-signup form [id^="fgroup_id_"] .form-check-inline:has(input:checked) { border-color: #102A5C; background: #EEF2F9; color: #102A5C; font-weight: 600; }
-    .thsti-signup form [id^="fgroup_id_"] .form-check-input { margin: 0; position: static; accent-color: #102A5C; }
-    .thsti-signup form .felement[data-fieldtype="group"] br { display: block; content: ""; }
-    .thsti-signup #fgroup_id_thstireasons .form-check-inline { border: 0; padding: 3px 0; border-radius: 0; background: none; margin: 0; }
-    .thsti-signup #fgroup_id_thstireasons .form-check-inline:has(input:checked) { background: none; font-weight: 600; }
-
-    /* Course details card */
-    .thsti-signup .ts-info { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
-    .thsti-signup #fitem_id_thsticourseinfo .felement { width: 100%; flex: 1 1 100%; }
-    .thsti-signup .ts-info-item { background: #F4F6FA; border-radius: 10px; padding: 12px 14px; }
-    .thsti-signup .ts-info-item span { display: block; font-size: 0.72rem; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.3px; }
-    .thsti-signup .ts-info-item b { display: block; font-size: 0.95rem; color: #102A5C; margin-top: 2px; word-break: break-word; }
-    .thsti-signup .ts-info-item small { display: block; font-size: 0.72rem; color: #6B7280; }
-
-    /* Declaration */
-    .thsti-signup .ts-step .fitem_fcheckbox .form-check, .thsti-signup .ts-step [data-fieldtype="checkbox"] .form-check { display: flex; gap: 10px; align-items: flex-start; }
-    .thsti-signup .ts-step [data-fieldtype="checkbox"] .form-check-input { margin-top: 4px; flex: 0 0 auto; accent-color: #102A5C; }
-    .thsti-signup .ts-step [data-fieldtype="checkbox"] label { font-size: 0.88rem; line-height: 1.5; }
-    .thsti-signup .ts-step a { color: #102A5C !important; font-weight: 700; text-decoration: underline; }
-    .thsti-signup .ts-step input[type="checkbox"], .thsti-signup .ts-step input[type="radio"] { accent-color: #102A5C; }
-
-    /* Navigation */
-    .thsti-signup .ts-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding-top: 16px; border-top: 1px solid #E5E7EB; }
-    .thsti-signup .ts-btn {
-        height: 46px; padding: 0 22px; border-radius: 6px; font-weight: 700; font-size: 0.92rem; cursor: pointer; border: 1px solid #102A5C;
-        background: #fff; color: #102A5C;
-    }
-    .thsti-signup .ts-btn.primary, .thsti-signup form #id_submitbutton { background: #FFC72C; border-color: #FFC72C; color: #111827; }
-    .thsti-signup .ts-btn.primary:hover, .thsti-signup form #id_submitbutton:hover { background: #F2B807; border-color: #F2B807; }
-    .thsti-signup .ts-btn[hidden] { display: none; }
-    .thsti-signup form #id_submitbutton { height: 46px; padding: 0 22px; border-radius: 6px; font-weight: 700; }
+    .thsti-signup form #id_submitbutton:hover { background: #F2B807; }
     .thsti-signup form #id_cancel, .thsti-signup form .fdescription.required { display: none; }
-    .thsti-signup.is-steps #fgroup_id_buttonar { margin: 0 0 0 auto; }
-    .thsti-signup.is-steps #fgroup_id_buttonar .felement, .thsti-signup.is-steps #fgroup_id_buttonar .fitem { margin: 0; padding: 0; }
-    .thsti-signup.is-steps #fgroup_id_buttonar .col-md-3 { display: none; }
+    .thsti-signup #fgroup_id_buttonar { margin: 6px 0 0; }
+    .thsti-signup #fgroup_id_buttonar .col-md-3 { display: none; }
+    .thsti-signup #fgroup_id_buttonar .felement, .thsti-signup #fgroup_id_buttonar .fitem { width: 100%; margin: 0; padding: 0; }
 
     @media (max-width: 640px) {
-        .thsti-signup .ts-step { grid-template-columns: 1fr; }
-        .thsti-signup .ts-info { grid-template-columns: 1fr; }
-        .thsti-signup .ts-steps button { font-size: 0; gap: 0; }
+        .thsti-signup .ts-fields { grid-template-columns: 1fr; }
     }
 </style>
 
@@ -137,12 +87,10 @@
         <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/bric.png" alt="BRIC">
         <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/thsti.jpg" alt="THSTI">
     </div>
-    <p class="ts-org">BRIC-Translational Health Science and Technology Institute</p>
-    <h1 class="ts-heading">Short Course Registration</h1>
-    <p class="ts-sub">Self-paced online course &middot; Fields marked <span class="text-danger">*</span> are mandatory</p>
+    <p class="ts-org">THSTI Learning Management System</p>
+    <h1 class="ts-heading">Create Your Account</h1>
+    <p class="ts-sub">Register to access learning opportunities offered through the THSTI LMS. Fields marked <span class="text-danger">*</span> are mandatory.</p>
     <p class="ts-login">Already registered? <a href="{{config.wwwroot}}/login/index.php">Log in</a></p>
-
-    <ol class="ts-steps ts-hidden" id="tsSteps"></ol>
 
     {{{formhtml}}}
 </div>
@@ -153,23 +101,13 @@
     if (!form) {
         return;
     }
-
-    var STEPS = [
-        {title: 'Course details', intro: 'The course you are registering for.',
-            items: ['thsticourseid', 'thsticourseinfo']},
-        {title: 'Personal information', intro: 'Enter your name exactly as it should appear on your certificate.',
-            items: ['firstname', 'lastname', 'thstidob', 'thstigendergrp', 'email', 'email2', 'phone2', 'city',
-                'thstistate', 'country', 'address', 'passwordpolicyinfo', 'password', 'username']},
-        {title: 'Educational & professional background', intro: '',
-            items: ['thstiqualification', 'thstibackgroundgrp', 'thstilicense', 'thstilicensehelp', 'thstioccupationgrp',
-                'institution', 'thstidesignation', 'thstipriorgrp', 'thstireasons', 'thstireasonsother']},
-        {title: 'How did you hear about this course?', intro: '', items: ['thstiheardgrp']},
-        {title: 'Declaration & consent', intro: 'Please read the linked documents before you agree.',
-            items: ['thsticonfirm', 'thstiagree', 'thstiprivacy', 'thstiemailupdates', 'thstisignature']}
-    ];
-    var HALF = ['firstname', 'lastname', 'thstidob', 'thstigendergrp', 'email', 'email2', 'phone2', 'city',
-        'thstistate', 'country', 'institution', 'thstidesignation', 'password'];
-    var LICENSED = ['MBBS', 'BDS', 'BPharm', 'BUMS', 'BHMS', 'BAMS', 'BSc Nursing'];
+    var ORDER = ['firstname', 'lastname', 'email', 'phone2', 'country', 'password', 'password2', 'passwordpolicyinfo', 'thstiterms'];
+    var HALF = ['firstname', 'lastname', 'phone2', 'country', 'password', 'password2'];
+    var HIDE = ['username', 'email2', 'city'];
+    var LABELS = {firstname: 'First Name', lastname: 'Last Name', email: 'Email address', phone2: 'Mobile Number',
+        country: 'Country of Residence', password: 'Create Password', password2: 'Confirm password'};
+    var HINTS = {email: 'This will be used for account login, verification, notifications and recovery',
+        password: 'Use a strong, unique password.'};
 
     function item(name) {
         var it = document.getElementById('fitem_id_' + name) || document.getElementById('fgroup_id_' + name);
@@ -182,124 +120,10 @@
     function field(name) {
         return form.elements[name];
     }
-    function val(name) {
-        var f = field(name);
-        if (!f) {
-            return '';
-        }
-        if (f.length !== undefined && !f.tagName) { // Radio list.
-            for (var i = 0; i < f.length; i++) {
-                if (f[i].checked) {
-                    return f[i].value;
-                }
-            }
-            return '';
-        }
-        if (f.type === 'checkbox') {
-            return f.checked ? '1' : '';
-        }
-        return (f.value || '').trim();
-    }
-    function label(name, text) {
-        var l = document.getElementById('id_' + name + '_label');
-        if (l) {
-            l.textContent = text;
-        }
-    }
-
-    // Labels as on the registration form.
-    label('email', 'Email address');
-    label('email2', 'Confirm email address');
-    label('city', 'City');
-    label('password', 'Create a password');
-
-    // Build the sections.
-    var buttons = item('buttonar');
-    var steps = STEPS.map(function(def, i) {
-        var box = document.createElement('div');
-        box.className = 'ts-step';
-        box.innerHTML = '<h2 class="ts-step-title">' + (i + 1) + '. ' + def.title + '</h2>'
-            + (def.intro ? '<p class="ts-step-intro">' + def.intro + '</p>' : '');
-        def.items.forEach(function(name) {
-            var it = item(name);
-            if (it) {
-                if (HALF.indexOf(name) !== -1) {
-                    it.classList.add('ts-half');
-                }
-                box.appendChild(it);
-            }
-        });
-        return box;
-    });
-    var last = steps[steps.length - 1];
-    // Anything else on the form (security question, site policy) goes into the last section.
-    Array.prototype.forEach.call(form.querySelectorAll('.fitem'), function(it) {
-        if (it !== buttons && !it.closest('.ts-step') && !it.parentNode.closest('.fitem') && it.id) {
-            last.appendChild(it);
-        }
-    });
-    var nav = document.createElement('div');
-    nav.className = 'ts-nav';
-    nav.innerHTML = '<button type="button" class="ts-btn" data-ts="back">Back</button>'
-        + '<button type="button" class="ts-btn primary" data-ts="next">Save &amp; continue</button>';
-    var holder = document.createElement('div');
-    steps.forEach(function(s) {
-        holder.appendChild(s);
-    });
-    holder.appendChild(nav);
-    form.insertBefore(holder, form.firstChild);
-    if (buttons) {
-        nav.appendChild(buttons);
-    }
-    Array.prototype.forEach.call(form.querySelectorAll('fieldset'), function(fs) {
-        if (!fs.querySelector('.fitem')) {
-            fs.classList.add('ts-hidden');
-        }
-    });
-    var hiddenusername = item('username');
-    if (hiddenusername) {
-        hiddenusername.classList.add('ts-hidden');
-    }
-    root.classList.add('is-steps');
-
-    // Step indicator.
-    var list = document.getElementById('tsSteps');
-    list.classList.remove('ts-hidden');
-    STEPS.forEach(function(def, i) {
-        var li = document.createElement('li');
-        li.innerHTML = '<button type="button">' + (i + 1) + '. ' + def.title + '</button>';
-        li.firstChild.addEventListener('click', function() {
-            if (li.classList.contains('is-done')) {
-                show(i);
-            }
-        });
-        list.appendChild(li);
-    });
-
-    var current = 0;
-    var reached = 0;
-    function show(i) {
-        current = i;
-        reached = Math.max(reached, i);
-        steps.forEach(function(s, j) {
-            s.classList.toggle('is-active', j === i);
-            var li = list.children[j];
-            li.classList.toggle('is-active', j === i);
-            li.classList.toggle('is-done', j !== i && j <= reached);
-        });
-        nav.querySelector('[data-ts="back"]').hidden = i === 0;
-        nav.querySelector('[data-ts="next"]').hidden = i === steps.length - 1;
-        if (buttons) {
-            buttons.classList.toggle('ts-hidden', i !== steps.length - 1);
-        }
-        root.scrollIntoView({behavior: 'smooth', block: 'start'});
-    }
-
-    // Client checks per section (the server checks everything again).
     function error(name, msg) {
-        var it = item(name) || item(name + 'grp');
+        var it = item(name);
         if (!it) {
-            return;
+            return null;
         }
         var e = it.querySelector('.ts-err');
         if (!e) {
@@ -314,7 +138,88 @@
         }
         return msg ? it : null;
     }
-    function check(i) {
+
+    // Lay out the fields in the registration form's order.
+    var box = document.createElement('div');
+    box.className = 'ts-fields';
+    ORDER.forEach(function(name) {
+        var it = item(name);
+        if (!it) {
+            return;
+        }
+        if (HALF.indexOf(name) !== -1) {
+            it.classList.add('ts-half');
+        }
+        var l = document.getElementById('id_' + name + '_label');
+        if (l && LABELS[name]) {
+            l.textContent = LABELS[name];
+        }
+        if (HINTS[name]) {
+            var h = document.createElement('small');
+            h.className = 'ts-hint';
+            h.textContent = HINTS[name];
+            (it.querySelector('.felement') || it).appendChild(h);
+        }
+        box.appendChild(it);
+    });
+    // Anything else (security question, site policy) before the button.
+    var buttons = item('buttonar');
+    Array.prototype.forEach.call(form.querySelectorAll('.fitem'), function(it) {
+        if (it !== buttons && !box.contains(it) && !it.parentNode.closest('.fitem') && it.id
+                && HIDE.indexOf(it.id.replace(/^f(item|group)_id_/, '')) === -1) {
+            box.appendChild(it);
+        }
+    });
+    if (buttons) {
+        box.appendChild(buttons);
+    }
+    form.insertBefore(box, form.firstChild);
+    HIDE.forEach(function(name) {
+        var it = item(name);
+        if (it) {
+            it.classList.add('ts-hidden');
+            box.appendChild(it);
+        }
+    });
+    Array.prototype.forEach.call(form.querySelectorAll('fieldset'), function(fs) {
+        if (!fs.querySelector('.fitem')) {
+            fs.classList.add('ts-hidden');
+        }
+    });
+
+    // The username and "email again" are the email address.
+    var emailf = field('email');
+    function sync() {
+        var v = emailf.value.trim();
+        if (field('username')) {
+            field('username').value = v.toLowerCase();
+        }
+        if (field('email2')) {
+            field('email2').value = v;
+        }
+    }
+    if (emailf) {
+        emailf.addEventListener('input', sync);
+        sync();
+        // Show errors of the hidden fields on the email field.
+        var emailerr = item('email').querySelector('.invalid-feedback');
+        if (!(emailerr && emailerr.textContent.trim())) {
+            ['username', 'email2'].forEach(function(n) {
+                var e = item(n) && item(n).querySelector('.invalid-feedback');
+                if (e && e.textContent.trim()) {
+                    error('email', e.textContent.indexOf('exists') !== -1
+                        ? 'An account with this email address already exists. Please log in instead.' : e.textContent.trim());
+                }
+            });
+        }
+    }
+
+    // Quick checks before sending (the server checks everything again).
+    form.addEventListener('submit', function(e) {
+        if (e.submitter && e.submitter.id === 'id_cancel') {
+            return;
+        }
+        sync();
         var bad = [];
         function need(name, ok, msg) {
             var it = error(name, ok ? '' : msg);
@@ -322,155 +227,37 @@
                 bad.push(it);
             }
         }
-        if (i === 0) {
-            need('thsticourseid', val('thsticourseid') !== '', 'Please select a course.');
-        } else if (i === 1) {
-            need('firstname', val('firstname') !== '', 'Please enter your first name.');
-            need('lastname', val('lastname') !== '', 'Please enter your last name.');
-            var dob = val('thstidob');
-            need('thstidob', dob !== '' && !isNaN(Date.parse(dob)) && new Date(dob) < new Date(),
-                'Please enter a valid date of birth.');
-            var email = val('email');
-            need('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Please enter a valid email address.');
-            need('email2', val('email2') !== '' && val('email2').toLowerCase() === email.toLowerCase(),
-                'The email addresses do not match.');
-            need('phone2', /^\+?[0-9][0-9 \-]{6,18}$/.test(val('phone2')), 'Please enter a valid mobile number.');
-            need('city', val('city') !== '', 'Please enter your city.');
-            need('thstistate', val('thstistate') !== '', 'Please enter your state.');
-            need('country', val('country') !== '', 'Please select your country.');
-            need('password', val('password') !== '', 'Please create a password.');
-        } else if (i === 2) {
-            need('thstiqualification', val('thstiqualification') !== '', 'Please enter your highest qualification.');
-            var bg = val('thstibackground');
-            need('thstibackground', bg !== '', 'Please select your professional background.');
-            need('thstilicense', LICENSED.indexOf(bg) === -1 || val('thstilicense') !== '',
-                'Please enter your licence/registration number.');
-        } else if (i === 4) {
-            need('thsticonfirm', val('thsticonfirm') !== '', 'Please confirm this statement.');
-            need('thstiagree', val('thstiagree') !== '', 'Please agree to the course terms and policies.');
-            need('thstiprivacy', val('thstiprivacy') !== '', 'Please accept the privacy policy.');
-            need('thstisignature', val('thstisignature') !== '', 'Please type your full name as your signature.');
-        }
+        var val = function(n) {
+            var f = field(n);
+            return f ? (f.type === 'checkbox' ? (f.checked ? '1' : '') : f.value.trim()) : '';
+        };
+        need('firstname', val('firstname') !== '', 'Please enter your first name.');
+        need('lastname', val('lastname') !== '', 'Please enter your last name.');
+        need('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email')), 'Please enter a valid email address.');
+        need('phone2', /^\+?[0-9][0-9 \-]{6,18}$/.test(val('phone2')), 'Please enter a valid mobile number.');
+        need('country', val('country') !== '', 'Please select your country of residence.');
+        need('password', val('password') !== '', 'Please create a password.');
+        need('password2', val('password2') !== '' && field('password2').value === field('password').value,
+            'The passwords do not match.');
+        need('thstiterms', val('thstiterms') !== '', 'Please agree to the Terms of Use and Privacy Notice.');
         if (bad.length) {
-            var f = bad[0].querySelector('input:not([type=hidden]), select, textarea');
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            var f = bad[0].querySelector('input:not([type=hidden]), select');
             if (f) {
                 f.focus();
             }
         }
-        return !bad.length;
-    }
-
-    nav.addEventListener('click', function(e) {
-        var b = e.target.closest('[data-ts]');
-        if (!b) {
-            return;
-        }
-        if (b.dataset.ts === 'back') {
-            show(current - 1);
-        } else if (check(current)) {
-            show(current + 1);
-        }
-    });
-    form.addEventListener('submit', function(e) {
-        if (e.submitter && e.submitter.id === 'id_cancel') {
-            return;
-        }
-        for (var i = 0; i < steps.length; i++) {
-            if (!check(i)) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                show(i);
-                return;
-            }
-        }
     }, true);
-    // Enter in a field moves to the next section instead of submitting early.
-    form.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && current < steps.length - 1) {
-            e.preventDefault();
-            nav.querySelector('[data-ts="next"]').click();
-        }
-    });
-
-    // Course code follows the selected course.
-    var info = form.querySelector('[data-thsti-codes]');
-    var codes = info ? JSON.parse(info.getAttribute('data-thsti-codes')) : {};
-    function showcode() {
-        var b = info && info.querySelector('[data-thsti-code]');
-        if (b) {
-            b.textContent = codes[val('thsticourseid')] || '–';
-        }
-    }
-    if (field('thsticourseid')) {
-        field('thsticourseid').addEventListener('change', showcode);
-    }
-    showcode();
-
-    // Date of birth uses the browser's date picker.
-    var dobf = field('thstidob');
-    if (dobf) {
-        var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(dobf.value);
-        dobf.type = 'date';
-        dobf.max = new Date().toISOString().slice(0, 10);
-        if (m) {
-            dobf.value = m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
-        }
-    }
-
-    // The username is the email address.
-    var emailf = field('email');
-    var userf = field('username');
-    if (emailf && userf) {
-        var sync = function() {
-            userf.value = emailf.value.trim().toLowerCase();
-        };
-        emailf.addEventListener('input', sync);
-        sync();
-        var usererr = hiddenusername && hiddenusername.querySelector('.invalid-feedback');
-        var emailerr = item('email') && item('email').querySelector('.invalid-feedback');
-        if (usererr && usererr.textContent.trim() && !(emailerr && emailerr.textContent.trim())) {
-            error('email', usererr.textContent.trim().indexOf('exists') !== -1
-                ? 'An account with this email address already exists. Please log in instead.' : usererr.textContent.trim());
-        }
-    }
-
-    // Licence number only for the listed medical backgrounds.
-    function licence() {
-        var on = LICENSED.indexOf(val('thstibackground')) !== -1;
-        ['thstilicense', 'thstilicensehelp'].forEach(function(n) {
-            var it = item(n);
-            if (it) {
-                it.classList.toggle('ts-hidden', !on);
-            }
-        });
-    }
-    form.addEventListener('change', function(e) {
-        if (e.target.name === 'thstibackground') {
-            licence();
-        }
+    form.addEventListener('input', function(e) {
         if (e.target.name) {
-            error(e.target.name.replace(/\[.*$/, ''), '');
+            error(e.target.name, '');
         }
     });
-    licence();
-
-    // After a server-side error, open the first section that has one.
-    var start = 0;
-    for (var i = 0; i < steps.length; i++) {
-        var errs = steps[i].querySelectorAll('.is-invalid, .invalid-feedback, .ts-err');
-        var has = Array.prototype.some.call(errs, function(el) {
-            return el.classList.contains('is-invalid') || el.textContent.trim() !== '';
-        });
-        if (has) {
-            start = i;
-            break;
+    form.addEventListener('change', function(e) {
+        if (e.target.name) {
+            error(e.target.name, '');
         }
-        if (i === steps.length - 1 && form.querySelector('.is-invalid')) {
-            start = i;
-        }
-    }
-    reached = form.querySelector('.is-invalid, .ts-err:not(:empty)') ? steps.length - 1 : 0;
-    show(start);
-    window.scrollTo(0, 0);
+    });
 })();
 {{/js}}

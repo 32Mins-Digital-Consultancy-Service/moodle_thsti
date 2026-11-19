@@ -1,0 +1,98 @@
+/* BRIC-THSTI course registration form (course/registration.php). The page uses the learner shell (thsti_ui),
+   not Moodle's theme CSS, so the Moodle form markup is styled here. */
+.crumbs { font-size: 11px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.crumbs a:hover { color: var(--navy); text-decoration: underline; }
+.crumbs .cur { color: var(--ink); font-weight: 600; }
+
+.cr-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 30px 34px; max-width: 980px; }
+.cr-org { font-size: 12px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: .4px; }
+.cr-title { font-size: 26px; font-weight: 800; color: var(--ink); line-height: 1.3; margin: 4px 0 4px; }
+.cr-sub { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+.cr-note { background: #EEF2F9; color: var(--navy); border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; margin-bottom: 16px; }
+.cr-card .req { color: #DC2626; }
+.cr-hidden { display: none !important; }
+
+/* Step indicator */
+.ts-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 22px; }
+.ts-steps li { flex: 1; min-width: 0; }
+.ts-steps button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; background: none; border: 0;
+    padding: 0; text-align: left; cursor: default; color: #9CA3AF; font: 700 12px/1.3 inherit; font-family: inherit; }
+.ts-steps button::before { content: ""; display: block; width: 100%; height: 4px; border-radius: 4px; background: #E5E7EB; }
+.ts-steps .is-done button { color: var(--navy); cursor: pointer; }
+.ts-steps .is-done button::before { background: var(--navy); }
+.ts-steps .is-active button { color: var(--ink); }
+.ts-steps .is-active button::before { background: var(--yellow); }
+
+/* Sections */
+.ts-step { display: none; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.ts-step.is-active { display: grid; }
+.ts-step > * { grid-column: 1 / -1; min-width: 0; }
+.ts-step > .ts-half { grid-column: auto; }
+.ts-step-title { font-size: 18px; font-weight: 800; color: var(--navy); margin: 0 0 2px; }
+.ts-step-intro { font-size: 14px; color: var(--muted); margin: 0 0 16px; }
+
+/* Moodle form markup */
+.cr-card form .fitem { margin-bottom: 16px; display: block; }
+.cr-card form .fitem .fitem { margin: 0; }
+.cr-card form .col-form-label { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 13px; font-weight: 700;
+    color: var(--ink); padding: 0 0 6px; }
+.cr-card form .col-form-label small { font-weight: 500; color: var(--muted); }
+.cr-card form .visually-hidden, .cr-card form .sr-only, .cr-card form .accesshide { position: absolute !important; width: 1px; height: 1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cr-card form .icon[title="Required"], .cr-card form .icon[aria-label="Required"] { font-style: normal; font-size: 0; }
+.cr-card form .icon[title="Required"]::before, .cr-card form .icon[aria-label="Required"]::before { content: "*"; color: #DC2626; font-size: 14px; }
+.cr-card form .form-label-addon { display: inline-flex; }
+.cr-card form input[type="text"], .cr-card form input[type="date"], .cr-card form select, .cr-card form textarea {
+    width: 100%; height: 42px; border: 1px solid #D1D5DB; border-radius: 6px; padding: 0 12px; font: inherit; font-size: 14.5px;
+    color: var(--ink); background: #fff; }
+.cr-card form textarea { height: auto; min-height: 80px; padding: 10px 12px; resize: vertical; }
+.cr-card form input:focus, .cr-card form select:focus, .cr-card form textarea:focus { outline: none; border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(16, 42, 92, .12); }
+.cr-card form .is-invalid { border-color: #DC2626 !important; }
+.cr-card form .invalid-feedback, .ts-err { font-size: 12.5px; color: #DC2626; font-weight: 600; margin-top: 4px; }
+.cr-card form .invalid-feedback:empty, .ts-err:empty { display: none; }
+.cr-card form .form-control-static { font-size: 14.5px; color: var(--body); padding: 10px 12px; background: var(--soft); border-radius: 6px; }
+.ts-help { color: var(--muted); font-size: 12.5px; }
+#fitem_id_courseinfo .form-control-static { background: none; padding: 0; }
+#fitem_id_thstilicensehelp { margin-top: -10px; }
+
+/* Radio choices as chips, checkboxes in a list */
+.cr-card form .d-flex { display: flex; flex-wrap: wrap; align-items: center; }
+.cr-card form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.cr-card form label.form-check-inline { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #D1D5DB; border-radius: 999px;
+    padding: 6px 12px; margin: 0 6px 6px 0; font-size: 13.5px; cursor: pointer; background: #fff; }
+.cr-card form label.form-check-inline:has(input:checked) { border-color: var(--navy); background: #EEF2F9; color: var(--navy); font-weight: 600; }
+.cr-card form input[type="radio"], .cr-card form input[type="checkbox"] { accent-color: var(--navy); width: 16px; height: 16px; margin: 0; }
+#fgroup_id_thstireasons label.form-check-inline { border: 0; padding: 3px 0; margin: 0; background: none; border-radius: 0; width: 100%; }
+#fgroup_id_thstireasons label.form-check-inline:has(input:checked) { background: none; }
+.cr-card form [data-fieldtype="checkbox"] .form-check { display: flex; gap: 10px; align-items: flex-start; }
+.cr-card form [data-fieldtype="checkbox"] .form-check-input { margin-top: 3px; flex: 0 0 auto; }
+.cr-card form [data-fieldtype="checkbox"] label { font-size: 14.5px; line-height: 1.55; }
+.cr-card form a { color: var(--navy); font-weight: 700; text-decoration: underline; }
+
+/* Course details */
+.ts-info { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; }
+.ts-info-item { background: #F4F6FA; border-radius: 10px; padding: 12px 14px; }
+.ts-info-item span { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+.ts-info-item b { display: block; font-size: 15px; color: var(--navy); margin-top: 2px; word-break: break-word; }
+.ts-info-item small { display: block; font-size: 11.5px; color: var(--muted); }
+
+/* Navigation and buttons */
+.ts-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding-top: 16px;
+    border-top: 1px solid var(--line); }
+.ts-btn, .cr-card form input[type="submit"] { height: 46px; padding: 0 22px; border-radius: 6px; font: inherit; font-weight: 700; font-size: 14.5px;
+    cursor: pointer; border: 1px solid var(--navy); background: #fff; color: var(--navy); }
+.ts-btn.primary, .cr-card form #id_submitbutton { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+.ts-btn.primary:hover, .cr-card form #id_submitbutton:hover { background: #F2B807; border-color: #F2B807; }
+.ts-btn[hidden] { display: none; }
+.cr-card form #id_cancel { display: none; }
+.cr-card form .fdescription.required { display: none; }
+.ts-nav #fgroup_id_buttonar { margin: 0 0 0 auto; }
+.ts-nav #fgroup_id_buttonar .col-md-3 { display: none; }
+
+@media (max-width: 760px) {
+    .cr-card { padding: 20px 16px; }
+    .ts-step { grid-template-columns: 1fr; }
+    .ts-info { grid-template-columns: 1fr 1fr; }
+    .ts-steps button { font-size: 0; gap: 0; }
+}
