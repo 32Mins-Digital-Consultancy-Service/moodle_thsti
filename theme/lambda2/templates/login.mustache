@@ -77,18 +77,24 @@
         justify-content: center;
     }
 
-    /* Sign-up form (/login/signup.php): wider card, photo stays in view while the form scrolls */
+    /* lambda2's ".lambda-login #region-main { padding: 0 }" outranks .thsti-login; keep space above and below the card */
+    body.lambda-login #region-main.thsti-login {
+        padding: 48px 24px;
+    }
+
+    /* Sign-up form (/login/signup.php): wider card; the photo fills the card's full height */
     body#page-login-signup .thsti-login { align-items: flex-start; }
     body#page-login-signup .thsti-login-card {
-        max-width: 1000px; grid-template-columns: 420fr 580fr; overflow: clip; align-items: start;
+        max-width: 1000px; grid-template-columns: 420fr 580fr; align-items: stretch;
     }
-    body#page-login-signup .thsti-login-media { position: sticky; top: 0; height: 100vh; max-height: 900px; }
+    body#page-login-signup .thsti-login-media { min-height: 100%; }
     body#page-login-signup .thsti-login-body { padding: 36px 40px 32px; justify-content: flex-start; }
 
     @media (max-width: 768px) {
         body#page-login-signup .thsti-login-card { grid-template-columns: 1fr; }
-        body#page-login-signup .thsti-login-media { position: static; height: 160px; }
+        body#page-login-signup .thsti-login-media { height: 160px; min-height: 0; }
         body#page-login-signup .thsti-login-body { padding: 24px 18px; }
+        body.lambda-login #region-main.thsti-login { padding: 16px; }
         .thsti-login { padding: 16px; align-items: flex-start; }
         .thsti-login-card { grid-template-columns: 1fr; min-height: 0; }
         .thsti-login-media { height: 180px; background-position: center 35%; }
