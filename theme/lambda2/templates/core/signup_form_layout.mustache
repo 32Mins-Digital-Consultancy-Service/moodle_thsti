@@ -58,8 +58,11 @@
     .thsti-signup form .invalid-feedback, .thsti-signup .ts-err { font-size: 0.78rem; color: #DC2626; font-weight: 600; margin-top: 4px; }
     .thsti-signup .ts-err:empty { display: none; }
     /* Required marker: a plain red * (the Font Awesome icon turns into a box under the Manrope override above) */
-    .thsti-signup form .form-label-addon .text-danger .icon { display: none !important; }
-    .thsti-signup form .form-label-addon .text-danger[title]::after { content: '*'; color: #DC2626; font-weight: 700; font-size: 0.95rem; line-height: 1; margin-left: 3px; }
+    .thsti-signup form .text-danger[title="Required"] .icon { display: none !important; }
+    .thsti-signup form .text-danger[title="Required"]::after { content: '*'; color: #DC2626; font-weight: 700; font-size: 0.95rem; line-height: 1; margin-left: 3px; }
+    /* Checkbox (agreement): its marker sits on its own line; the * is added after the label text instead */
+    .thsti-signup form .ts-check .text-danger[title="Required"] { display: none !important; }
+    .thsti-signup .ts-req { color: #DC2626; font-weight: 700; margin-left: 3px; }
 
     /* Show / hide password */
     .thsti-signup .ts-pw { position: relative; width: 100%; }
@@ -198,6 +201,22 @@
     Array.prototype.forEach.call(form.querySelectorAll('fieldset'), function(fs) {
         if (!fs.querySelector('.fitem')) {
             fs.classList.add('ts-hidden');
+        }
+    });
+
+    // Required checkboxes: show the * right after the label text.
+    Array.prototype.forEach.call(form.querySelectorAll('.fitem'), function(it) {
+        if (!it.querySelector('input[type="checkbox"]') || !it.querySelector('.text-danger[title="Required"]')) {
+            return;
+        }
+        it.classList.add('ts-check');
+        var label = it.querySelector('.form-check-label') || it.querySelector('label');
+        if (label && !label.querySelector('.ts-req')) {
+            var req = document.createElement('span');
+            req.className = 'ts-req';
+            req.setAttribute('aria-hidden', 'true');
+            req.textContent = '*';
+            label.appendChild(req);
         }
     });
 
