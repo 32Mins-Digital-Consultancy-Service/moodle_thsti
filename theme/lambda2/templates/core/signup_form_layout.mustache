@@ -57,7 +57,21 @@
     .thsti-signup form .form-control.is-invalid, .thsti-signup form select.is-invalid { border-color: #DC2626; }
     .thsti-signup form .invalid-feedback, .thsti-signup .ts-err { font-size: 0.78rem; color: #DC2626; font-weight: 600; margin-top: 4px; }
     .thsti-signup .ts-err:empty { display: none; }
-    .thsti-signup form .text-danger .icon { color: #DC2626; font-size: 0.6rem; }
+    /* Required marker: a plain red * (the Font Awesome icon turns into a box under the Manrope override above) */
+    .thsti-signup form .form-label-addon .text-danger .icon { display: none !important; }
+    .thsti-signup form .form-label-addon .text-danger[title]::after { content: '*'; color: #DC2626; font-weight: 700; font-size: 0.95rem; line-height: 1; margin-left: 3px; }
+
+    /* Show / hide password */
+    .thsti-signup .ts-pw { position: relative; width: 100%; }
+    .thsti-signup .ts-pw .form-control { padding-right: 44px; }
+    .thsti-signup .ts-eye {
+        position: absolute; right: 8px; top: 21px; transform: translateY(-50%); background: none; border: 0;
+        padding: 6px; color: #4B5563; cursor: pointer; display: flex; line-height: 0; border-radius: 4px;
+    }
+    .thsti-signup .ts-eye:hover, .thsti-signup .ts-eye:focus-visible { color: #102A5C; outline: none; background: #F3F4F6; }
+    .thsti-signup .ts-eye .ts-eye-open { display: none; }
+    .thsti-signup .ts-eye.is-visible .ts-eye-open { display: block; }
+    .thsti-signup .ts-eye.is-visible .ts-eye-closed { display: none; }
     .thsti-signup .ts-hint { display: block; font-size: 0.76rem; font-style: italic; color: #9CA3AF; margin-top: 5px; }
     .thsti-signup #fitem_id_passwordpolicyinfo { font-size: 0.76rem; color: #6B7280; margin: -4px 0 12px; }
 
@@ -185,6 +199,34 @@
         if (!fs.querySelector('.fitem')) {
             fs.classList.add('ts-hidden');
         }
+    });
+
+    // Eye button to show / hide each password.
+    var EYE = '<svg class="ts-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+        + '<svg class="ts-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    ['password', 'password2'].forEach(function(name) {
+        var input = document.getElementById('id_' + name);
+        if (!input || input.type !== 'password' || input.parentNode.classList.contains('ts-pw')) {
+            return;
+        }
+        var wrap = document.createElement('div');
+        wrap.className = 'ts-pw';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ts-eye';
+        btn.setAttribute('aria-label', 'Show password');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.innerHTML = EYE;
+        btn.addEventListener('click', function() {
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.classList.toggle('is-visible', show);
+            btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+        wrap.appendChild(btn);
     });
 
     // The username and "email again" are the email address.
