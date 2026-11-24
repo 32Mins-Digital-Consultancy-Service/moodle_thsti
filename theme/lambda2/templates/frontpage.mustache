@@ -1219,20 +1219,25 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Course title: "bold" part is shown in bold, "rest" in regular weight (as in the design).
+    // courseid = the Moodle course id: the card opens /course/course_overview.php?id=<courseid>.
+    // null = that course is not created yet, so the card opens the course catalogue instead.
     const courses = [
         {
+            courseid: null,
             bold: "Good clinical practices (GCP)", rest: "",
             description: "Training on ethical and scientific standards for clinical trials as per CDSCO and ICH E6 (R3)",
             image: "{{config.wwwroot}}/theme/lambda2/pix/assets/course-1.jpg",
             duration: "32–36 Hours"
         },
         {
+            courseid: null,
             bold: "PROTECT", rest: " (Program on online training on ethical considerations)",
             description: "Comprehensive training on EC functioning, NDCT Rules, informed consent, and participant protection",
             image: "{{config.wwwroot}}/theme/lambda2/pix/assets/course-2.jpg",
             duration: "32–36 Hours"
         },
         {
+            courseid: 2,
             bold: "Regulation of In Vitro Diagnostics (IVDs) and Medical Devices", rest: "",
             description: "Training on national and global regulatory frameworks for medical devices and diagnostics, including clinical evaluation, device trials, and safety requirements",
             image: "{{config.wwwroot}}/theme/lambda2/pix/assets/course-3.jpg",
@@ -1269,7 +1274,9 @@ document.addEventListener('DOMContentLoaded', function() {
         list.forEach(course => {
             const card = document.createElement('a');
             card.className = 'course-card';
-            card.href = '{{config.wwwroot}}/course/index.php';
+            card.href = course.courseid
+                ? '{{config.wwwroot}}/course/course_overview.php?id=' + course.courseid
+                : '{{config.wwwroot}}/course/index.php';
             card.innerHTML = `<div class="course-image"><img src="${course.image}" alt="" loading="lazy" onerror="this.style.display='none'"></div><div class="course-info"><h3 class="course-title"><strong>${course.bold}</strong>${course.rest}</h3><div class="course-duration">${clockIcon} ${course.duration}</div><p class="course-description">${course.description}</p></div>`;
             coursesGrid.appendChild(card);
         });
