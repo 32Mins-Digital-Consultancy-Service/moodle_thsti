@@ -284,7 +284,11 @@ class thsti_ui {
             ['v' => get_config('local_accessibility', 'version')])) . '">'
             // The panel takes its colours from the theme's Bootstrap variables, which these pages do not load:
             // use lambda2's values so it looks the same as on Moodle's own pages (yellow header).
-            . '<style>:root{--bs-primary:#f9bf3b;--bs-primary-rgb:249,191,59;--bs-border-color:#dee2e6;}</style>';
+            . '<style>:root{--bs-primary:#f9bf3b;--bs-primary-rgb:249,191,59;--bs-border-color:#dee2e6;}</style>'
+            // Its icons are Font Awesome and its buttons Bootstrap .btn, neither loaded here: add the icon font and
+            // style the launcher (yellow rounded square, dark icon) and the panel buttons like Moodle's pages.
+            . '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">'
+            . '<style>' . self::A11Y_CSS . '</style>';
         if ($prefs::is_enabled('font') && str_starts_with((string)$prefs::get('font'), 'up_')) {
             $css = \local_accessibility\local\fonts::face_css($prefs::get('font'));
             if ($css !== '') {
@@ -484,6 +488,29 @@ class thsti_ui {
             . '})();</script>'
             . self::a11y_footer();
     }
+
+    /** local_accessibility launcher + panel buttons on pages without Bootstrap (see a11y_head()). */
+    const A11Y_CSS = <<<'CSS'
+html body .local-accessibility-launcher.btn {
+    position: fixed; right: 24px; bottom: 70px; z-index: 777;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 56px; height: 46px; padding: 0; margin: 0;
+    border: 0; border-radius: 8px; background: #f9bf3b; color: #111827;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18); cursor: pointer; line-height: 1;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+html body .local-accessibility-launcher.btn:hover { background: #f2b807; transform: translateY(-1px); }
+html body .local-accessibility-launcher.btn:focus-visible { outline: 3px solid #102A5C; outline-offset: 2px; }
+html body .local-accessibility-launcher .icon { font-size: 24px; width: auto; height: auto; margin: 0; color: #111827; }
+.la-visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important;
+    margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+#local-accessibility-panel .btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    font: inherit; line-height: 1.4; cursor: pointer; text-decoration: none; }
+#local-accessibility-panel .la-reset { background: transparent; color: #fff; border: 1px solid #fff; border-radius: 6px;
+    padding: 2px 8px; font-size: 12.5px; opacity: 1; }
+#local-accessibility-panel .la-reset:hover { background: rgba(255, 255, 255, 0.18); }
+#local-accessibility-panel .icon { width: auto; height: auto; margin: 0 0 2px; }
+CSS;
 
     /** Shared CSS for the shell and common components. */
     const CSS = <<<'CSS'
