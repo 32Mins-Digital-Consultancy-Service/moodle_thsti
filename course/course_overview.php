@@ -210,7 +210,7 @@ header('Content-Type: text/html; charset=utf-8');
 <!DOCTYPE html>
 <html lang="<?php echo s(current_language()); ?>">
 <head>
-<?php echo thsti_ui::head(format_string($course->fullname)); ?>
+<?php echo thsti_ui::head(format_string($course->fullname, true, ['escape' => false])); ?>
 <style>
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; background: #fff; border: 1px solid var(--line);
     border-radius: var(--radius); padding: 10px 10px 10px 18px; margin-bottom: 14px; }
