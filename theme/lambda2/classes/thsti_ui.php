@@ -305,7 +305,10 @@ class thsti_ui {
         if (!self::a11y_ready()) {
             return '';
         }
-        return $OUTPUT->render(new \local_accessibility\output\panel()) . $PAGE->requires->get_end_code();
+        // Top-of-body code first: it loads javascript-static.js (M.util), which the end code relies on.
+        return $PAGE->requires->get_top_of_body_code($OUTPUT)
+            . $OUTPUT->render(new \local_accessibility\output\panel())
+            . $PAGE->requires->get_end_code();
     }
 
     /** <head> contents: meta, title, favicon, font and the shared CSS. */
