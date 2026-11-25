@@ -59,7 +59,7 @@ $faqs = [
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
-<html lang="<?php echo s(current_language()); ?>">
+<html<?php echo thsti_ui::html_attributes(); ?>>
 <head>
 <?php echo thsti_ui::head('Help'); ?>
 <style>

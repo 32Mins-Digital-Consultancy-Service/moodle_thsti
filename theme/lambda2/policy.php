@@ -26,6 +26,7 @@
 require_once(__DIR__ . '/../../config.php');
 
 use theme_lambda2\thsti_signup;
+use theme_lambda2\thsti_ui;
 
 $doc = optional_param('doc', 'terms', PARAM_ALPHA);
 $docs = thsti_signup::POLICIES;
@@ -41,7 +42,7 @@ $body = file_get_contents(__DIR__ . '/policies/' . $doc . '.html');
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html<?php echo thsti_ui::html_attributes(); ?>>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?php echo s($docs[$doc]); ?> | BRIC-THSTI LMS</title>
@@ -55,6 +56,8 @@ a { color: #102A5C; }
 .top { background: #fff; border-bottom: 1px solid #E5E7EB; }
 .top .in { max-width: 900px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .top img { height: 36px; width: auto; }
+.back { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; padding: 7px 12px 7px 8px; border-radius: 8px; border: 1px solid #D1D5DB; background: #fff; color: #102A5C; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.back:hover { background: #F3F4F6; }
 .tabs { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .tabs a { font-size: 13px; font-weight: 700; text-decoration: none; padding: 7px 12px; border-radius: 8px; color: #102A5C; }
 .tabs a.on { background: #102A5C; color: #fff; }
@@ -73,11 +76,13 @@ li { margin: 6px 0; }
 .foot { max-width: 900px; margin: 0 auto 32px; padding: 0 20px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
 .btn { display: inline-block; background: #FFC72C; color: #111827; font-weight: 700; text-decoration: none; padding: 10px 18px; border-radius: 8px; border: 0; cursor: pointer; font: inherit; }
 @media (max-width: 640px) { .doc { margin: 16px; padding: 24px 20px; } h1 { font-size: 24px; } .tabs { margin-left: 0; } }
-@media print { .top, .foot { display: none; } body { background: #fff; } .doc { box-shadow: none; margin: 0; } }
+@media print { .top, .foot, .back { display: none; } body { background: #fff; } .doc { box-shadow: none; margin: 0; } }
 </style>
+<?php echo thsti_ui::a11y_head(); ?>
 </head>
 <body>
 <div class="top"><div class="in">
+    <a class="back" id="thstiBack" href="<?php echo s($CFG->wwwroot); ?>/" aria-label="Go back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Back</a>
     <img src="<?php echo $CFG->wwwroot; ?>/theme/lambda2/pix/assets/bric.png" alt="BRIC">
     <img src="<?php echo $CFG->wwwroot; ?>/theme/lambda2/pix/assets/thsti.jpg" alt="THSTI">
     <nav class="tabs">
@@ -91,5 +96,19 @@ li { margin: 6px 0; }
     <span>You can close this tab and return to the registration form.</span>
     <button class="btn" type="button" onclick="window.print()">Print</button>
 </div>
+<script>
+// Back: previous page on this site; a policy opened in its own tab closes; otherwise the site home.
+document.getElementById('thstiBack').addEventListener('click', function(e) {
+    var sameSite = document.referrer && document.referrer.indexOf(location.origin) === 0;
+    if (sameSite && history.length > 1) {
+        e.preventDefault();
+        history.back();
+    } else if (window.opener && !window.opener.closed) {
+        e.preventDefault();
+        window.close();
+    }
+});
+</script>
+<?php echo thsti_ui::a11y_footer(); ?>
 </body>
 </html>

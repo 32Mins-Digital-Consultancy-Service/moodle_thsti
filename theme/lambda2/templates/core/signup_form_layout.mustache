@@ -32,6 +32,8 @@
 <style>
     .thsti-signup { color: #111827; }
     .thsti-signup, .thsti-signup * { font-family: 'Manrope', 'Segoe UI', Tahoma, sans-serif !important; }
+    .thsti-signup .ts-back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 18px; padding: 6px 12px 6px 8px; border-radius: 8px; border: 1px solid #D1D5DB; background: #fff; color: #102A5C !important; font-size: 0.8rem; font-weight: 700; text-decoration: none !important; }
+    .thsti-signup .ts-back:hover { background: #F3F4F6; }
     .thsti-signup .ts-logo { display: flex; align-items: center; gap: 6px; margin-bottom: 22px; }
     .thsti-signup .ts-logo img { height: 34px; width: auto; }
     .thsti-signup .ts-org { font-size: 0.78rem; font-weight: 700; color: #102A5C; text-transform: uppercase; letter-spacing: 0.4px; margin: 0; }
@@ -100,6 +102,7 @@
 </style>
 
 <div class="thsti-signup" id="thstiSignup">
+    <a class="ts-back" id="tsBack" href="{{config.wwwroot}}/" aria-label="Go back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Back</a>
     <div class="ts-logo">
         <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/bric.png" alt="BRIC">
         <img src="{{config.wwwroot}}/theme/lambda2/pix/assets/thsti.jpg" alt="THSTI">
@@ -112,6 +115,18 @@
     {{{formhtml}}}
 </div>
 {{#js}}
+(function() {
+    // Back: the previous page on this site, else the site home (the link's own href).
+    var back = document.getElementById('tsBack');
+    if (back) {
+        back.addEventListener('click', function(e) {
+            if (document.referrer && document.referrer.indexOf(location.origin) === 0 && history.length > 1) {
+                e.preventDefault();
+                history.back();
+            }
+        });
+    }
+})();
 (function() {
     var root = document.getElementById('thstiSignup');
     var form = root && root.querySelector('form.mform');

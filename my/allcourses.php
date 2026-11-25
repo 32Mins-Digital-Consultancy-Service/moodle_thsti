@@ -92,7 +92,7 @@ function thsti_ac_card(stdClass $c, string $meta, string $button, string $url): 
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
-<html lang="<?php echo s(current_language()); ?>">
+<html<?php echo thsti_ui::html_attributes(); ?>>
 <head>
 <?php echo thsti_ui::head('Courses'); ?>
 <style>

@@ -253,7 +253,7 @@ header('Content-Type: text/html; charset=utf-8');
 $calendarurl = $u('/calendar/view.php', ['view' => 'month']);
 ?>
 <!DOCTYPE html>
-<html lang="<?php echo s(current_language()); ?>">
+<html<?php echo thsti_ui::html_attributes(); ?>>
 <head>
 <?php echo thsti_ui::head('Dashboard'); ?>
 <style>

@@ -216,7 +216,7 @@ $fmtdate = fn($t) => $t ? userdate($t, get_string('strftimedatefullshort', 'lang
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
-<html lang="<?php echo s(current_language()); ?>">
+<html<?php echo thsti_ui::html_attributes(); ?>>
 <head>
 <?php echo thsti_ui::head('Faculty Dashboard'); ?>
 <style>

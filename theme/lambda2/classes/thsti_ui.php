@@ -239,6 +239,75 @@ class thsti_ui {
         return $out;
     }
 
+    /**
+     * Whether the local_accessibility plugin is installed and on. Our standalone pages never run the
+     * header/footer hooks it uses (and it skips the 'embedded' layout), so they add its pieces themselves.
+     */
+    public static function a11y_ready(): bool {
+        global $CFG;
+        if (!empty($CFG->local_accessibility_disabled) || !empty($CFG->upgraderunning)
+                || !class_exists('\local_accessibility\preferences') || !get_config('local_accessibility', 'version')) {
+            return false;
+        }
+        try {
+            return (bool)\local_accessibility\preferences::enabled_ids();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /** Attributes for the <html> tag: lang plus the visitor's accessibility settings (text size, colours, ...). */
+    public static function html_attributes(): string {
+        $attrs = ['lang' => current_language()];
+        if (self::a11y_ready()) {
+            try {
+                $attrs += \local_accessibility\preferences::html_attributes();
+            } catch (\Throwable $e) {
+                debugging('local_accessibility attributes: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+        }
+        $out = '';
+        foreach ($attrs as $name => $value) {
+            $out .= ' ' . s($name) . '="' . s($value) . '"';
+        }
+        return $out;
+    }
+
+    /** Accessibility stylesheet, uploaded-font rule, panel script and Moodle's head JS (M.cfg) - inside <head>. */
+    public static function a11y_head(): string {
+        global $PAGE, $OUTPUT;
+        if (!self::a11y_ready()) {
+            return '';
+        }
+        $prefs = '\local_accessibility\preferences';
+        $html = '<link rel="stylesheet" href="' . s(self::url('/local/accessibility/styles.css',
+            ['v' => get_config('local_accessibility', 'version')])) . '">';
+        if ($prefs::is_enabled('font') && str_starts_with((string)$prefs::get('font'), 'up_')) {
+            $css = \local_accessibility\local\fonts::face_css($prefs::get('font'));
+            if ($css !== '') {
+                $html .= '<style>' . $css . '</style>';
+            }
+        }
+        $PAGE->requires->js_call_amd('local_accessibility/panel', 'init', [[
+            'guest' => $prefs::uses_cookie(),
+            'cookie' => $prefs::COOKIE,
+            'cookieattributes' => \local_accessibility\colour_mode::cookie_attributes(),
+            'coredark' => \local_accessibility\colour_mode::core_dark_available(),
+            'shortcut' => \local_accessibility\hook_callbacks::shortcut_enabled(),
+            'initialised' => !$prefs::uses_cookie() && get_user_preferences('local_accessibility_initialised'),
+        ]]);
+        return $html . $PAGE->requires->get_head_code($PAGE, $OUTPUT);
+    }
+
+    /** The accessibility launcher + panel and Moodle's end-of-page JS (runs the panel script) - before </body>. */
+    public static function a11y_footer(): string {
+        global $PAGE, $OUTPUT;
+        if (!self::a11y_ready()) {
+            return '';
+        }
+        return $OUTPUT->render(new \local_accessibility\output\panel()) . $PAGE->requires->get_end_code();
+    }
+
     /** <head> contents: meta, title, favicon, font and the shared CSS. */
     public static function head(string $title): string {
         global $OUTPUT;
@@ -247,7 +316,8 @@ class thsti_ui {
             . '<link rel="icon" href="' . s($OUTPUT->favicon()->out(false)) . '">'
             . '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
             . '<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">'
-            . '<style>' . self::CSS . '</style>';
+            . '<style>' . self::CSS . '</style>'
+            . self::a11y_head();
     }
 
     /** Learner sidebar items: key => [label, url, svg path]. Visitors get the public menu. */
@@ -405,7 +475,8 @@ class thsti_ui {
             . 'if(!e.target.closest(".search")){results.classList.remove("open");}if(!e.target.closest(".sidebar")){sidebar.classList.remove("open");}});'
             . 'document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(userMenu){userMenu.classList.remove("open");}results.classList.remove("open");sidebar.classList.remove("open");}});'
             . 'document.querySelectorAll(".bar span[data-w]").forEach(function(el){requestAnimationFrame(function(){el.style.width=el.dataset.w+"%";});});'
-            . '})();</script>';
+            . '})();</script>'
+            . self::a11y_footer();
     }
 
     /** Shared CSS for the shell and common components. */

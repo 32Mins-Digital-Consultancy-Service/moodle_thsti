@@ -76,7 +76,7 @@ $version = '?v=' . theme_get_revision();
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
-<html lang="<?php echo s(current_language()); ?>">
+<html<?php echo thsti_ui::html_attributes(); ?>>
 <head>
 <?php echo thsti_ui::head('Course Registration'); ?>
 <link rel="stylesheet" href="<?php echo $assets . 'coursereg.css' . $version; ?>">
