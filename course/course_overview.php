@@ -47,9 +47,10 @@ if (!$courseid || $courseid == SITEID) {
     redirect(new moodle_url('/course/index.php'));
 }
 
-require_login(null, false);
-if (isguestuser()) {
-    redirect(new moodle_url('/login/index.php'));
+// Visitors who are not logged in may read this page: it is the course's public description.
+// Learning, registration and enrolment still need a login (those pages call require_login).
+if (!thsti_ui::is_visitor() || !empty($CFG->forcelogin)) {
+    require_login(null, false);
 }
 
 $course = get_course($courseid);

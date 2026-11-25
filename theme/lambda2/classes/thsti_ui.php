@@ -34,8 +34,16 @@ class thsti_ui {
         return (new moodle_url($path, $params))->out(false);
     }
 
+    /** A visitor who is not logged in (or the guest user): sees the public shell, no learner menu. */
+    public static function is_visitor(): bool {
+        return !isloggedin() || isguestuser();
+    }
+
     /** Where "Dashboard" points for the current user. */
     public static function dashboard_url(): string {
+        if (self::is_visitor()) {
+            return self::url('/');
+        }
         if (hook_callbacks::is_student()) {
             return self::url(hook_callbacks::STUDENT_DASHBOARD);
         }
@@ -242,8 +250,16 @@ class thsti_ui {
             . '<style>' . self::CSS . '</style>';
     }
 
-    /** Learner sidebar items: key => [label, url, svg path]. */
+    /** Learner sidebar items: key => [label, url, svg path]. Visitors get the public menu. */
     public static function sidebar_items(): array {
+        if (self::is_visitor()) {
+            return [
+                'home' => ['Home', self::url('/'), '<path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/>'],
+                'courses' => ['Courses', self::url('/course/index.php'), '<path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/>'],
+                'help' => ['Help', self::url('/') . '#faq', '<path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm6 13v2h2v-2h-2zm1-9a3.5 3.5 0 0 0-3.5 3.5h2A1.5 1.5 0 1 1 12 11a1 1 0 0 0-1 1v2h2v-1.2A3.5 3.5 0 0 0 12 6z"/>'],
+                'login' => ['Log in', self::url('/login/index.php'), '<path d="M10 17l1.4-1.4-2.6-2.6H20v-2H8.8l2.6-2.6L10 7l-5 5 5 5zM4 3h8v2H4v14h8v2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>'],
+            ];
+        }
         return [
             'dashboard' => ['Dashboard', self::dashboard_url(), '<path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 10v4h2v-4H7zm4-6v10h2V7h-2zm4 3v7h2v-7h-2z"/>'],
             'courses' => ['Courses', self::url('/my/allcourses.php'), '<path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 5v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/>'],
@@ -326,7 +342,20 @@ class thsti_ui {
 
     /** Top bar: menu button (mobile), course search, notifications bell, user menu. */
     public static function topbar(): string {
-        global $USER, $DB, $PAGE;
+        global $USER, $DB, $PAGE, $CFG;
+        if (self::is_visitor()) {
+            // Public header: search + Log in (+ Sign up when self-registration is on). No notifications or profile.
+            return '<header class="topbar">'
+                . '<button class="hamburger" id="menuBtn" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>'
+                . '<form class="search" action="' . s(self::url('/course/search.php')) . '" method="get" role="search">'
+                . '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>'
+                . '<input type="search" name="search" id="courseSearch" placeholder="Search for Courses" autocomplete="off" aria-label="Search for courses">'
+                . '<div class="search-results" id="searchResults"></div></form>'
+                . (!empty($CFG->registerauth) ? '<a class="top-signup" href="' . s(self::url('/login/signup.php')) . '">Sign up</a>' : '')
+                . '<a class="top-login" href="' . s(self::url('/login/index.php')) . '">Log in'
+                . '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></a>'
+                . '</header>';
+        }
         $unread = $DB->count_records_select('notifications', 'useridto = :uid AND timeread IS NULL', ['uid' => $USER->id]);
         $pic = (new \user_picture($USER))->get_url($PAGE)->out(false);
         return '<header class="topbar">'
@@ -351,9 +380,13 @@ class thsti_ui {
 
     /** Shared script: mobile sidebar, user menu, as-you-type search over the user's courses. */
     public static function script(): string {
-        global $USER;
+        global $USER, $DB;
         $courses = [];
-        foreach (enrol_get_users_courses($USER->id, true) as $c) {
+        // Visitors search the visible catalogue; logged-in users their own courses.
+        $list = self::is_visitor()
+            ? $DB->get_records_select('course', 'id <> :site AND visible = 1', ['site' => SITEID], 'fullname', 'id, fullname', 0, 200)
+            : enrol_get_users_courses($USER->id, true);
+        foreach ($list as $c) {
             if ($c->id != SITEID) {
                 $courses[] = ['name' => format_string($c->fullname), 'url' => self::overview_url($c->id)];
             }
@@ -361,16 +394,16 @@ class thsti_ui {
         return '<script>(function(){'
             . 'var sidebar=document.getElementById("sidebar"),userBtn=document.getElementById("userBtn"),userMenu=document.getElementById("userMenu");'
             . 'document.getElementById("menuBtn").addEventListener("click",function(e){e.stopPropagation();sidebar.classList.toggle("open");});'
-            . 'userBtn.addEventListener("click",function(e){e.stopPropagation();var o=userMenu.classList.toggle("open");userBtn.setAttribute("aria-expanded",o?"true":"false");});'
+            . 'if(userBtn){userBtn.addEventListener("click",function(e){e.stopPropagation();var o=userMenu.classList.toggle("open");userBtn.setAttribute("aria-expanded",o?"true":"false");});}'
             . 'var courses=' . json_encode($courses) . ',input=document.getElementById("courseSearch"),results=document.getElementById("searchResults");'
             . 'function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML;}'
             . 'input.addEventListener("input",function(){var q=this.value.trim().toLowerCase();if(q.length<2){results.classList.remove("open");return;}'
             . 'var hits=courses.filter(function(c){return c.name.toLowerCase().indexOf(q)!==-1;}).slice(0,6);'
             . 'results.innerHTML=hits.length?hits.map(function(c){return\'<a href="\'+esc(c.url)+\'">\'+esc(c.name)+"</a>";}).join(""):"<div>Press Enter to search all courses</div>";'
             . 'results.classList.add("open");});'
-            . 'document.addEventListener("click",function(e){if(!e.target.closest(".user")){userMenu.classList.remove("open");userBtn.setAttribute("aria-expanded","false");}'
+            . 'document.addEventListener("click",function(e){if(userBtn&&!e.target.closest(".user")){userMenu.classList.remove("open");userBtn.setAttribute("aria-expanded","false");}'
             . 'if(!e.target.closest(".search")){results.classList.remove("open");}if(!e.target.closest(".sidebar")){sidebar.classList.remove("open");}});'
-            . 'document.addEventListener("keydown",function(e){if(e.key==="Escape"){userMenu.classList.remove("open");results.classList.remove("open");sidebar.classList.remove("open");}});'
+            . 'document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(userMenu){userMenu.classList.remove("open");}results.classList.remove("open");sidebar.classList.remove("open");}});'
             . 'document.querySelectorAll(".bar span[data-w]").forEach(function(el){requestAnimationFrame(function(){el.style.width=el.dataset.w+"%";});});'
             . '})();</script>';
     }
@@ -382,6 +415,11 @@ class thsti_ui {
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family:'Manrope','Segoe UI',Tahoma,sans-serif; background:var(--page); color:var(--ink); font-size:15px; line-height:1.5; }
 a { color:inherit; text-decoration:none; }
+.top-login, .top-signup { display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:13px; padding:9px 16px; border-radius:8px; white-space:nowrap; }
+.top-login { background:var(--navy); color:#fff; }
+.top-login:hover { background:#1B3A73; color:#fff; }
+.top-signup { border:1px solid var(--navy); color:var(--navy); background:#fff; }
+.top-signup:hover { background:var(--soft); }
 img { max-width:100%; }
 .sidebar { position:fixed; inset:0 auto 0 0; width:260px; background:#fff; border-right:1px solid var(--line); padding:26px 18px; overflow-y:auto; overflow-x:hidden; z-index:50; transition:transform .25s ease; }
 .brand { display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:38px; }
