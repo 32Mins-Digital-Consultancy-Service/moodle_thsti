@@ -281,7 +281,10 @@ class thsti_ui {
         }
         $prefs = '\local_accessibility\preferences';
         $html = '<link rel="stylesheet" href="' . s(self::url('/local/accessibility/styles.css',
-            ['v' => get_config('local_accessibility', 'version')])) . '">';
+            ['v' => get_config('local_accessibility', 'version')])) . '">'
+            // The panel takes its colours from the theme's Bootstrap variables, which these pages do not load:
+            // use lambda2's values so it looks the same as on Moodle's own pages (yellow header).
+            . '<style>:root{--bs-primary:#f9bf3b;--bs-primary-rgb:249,191,59;--bs-border-color:#dee2e6;}</style>';
         if ($prefs::is_enabled('font') && str_starts_with((string)$prefs::get('font'), 'up_')) {
             $css = \local_accessibility\local\fonts::face_css($prefs::get('font'));
             if ($css !== '') {
