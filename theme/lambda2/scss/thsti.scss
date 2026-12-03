@@ -660,3 +660,23 @@ body.thsti-shell {
 #footer-top {
     display: none !important;
 }
+
+/* Quiz review: "Re-attempt" (or "Finish review") sits at the bottom-right of the review page. */
+#page-mod-quiz-review .submitbtns {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+#page-mod-quiz-review .submitbtns .mod_quiz-next-nav {
+    margin-left: auto;
+}
+#page-mod-quiz-review .submitbtns .thsti-reattempt form,
+#page-mod-quiz-review .submitbtns .thsti-reattempt .btn {
+    margin: 0;
+}
+#page-mod-quiz-review .submitbtns .thsti-reattempt .btn {
+    min-width: 140px;
+    padding: 10px 22px;
+    font-weight: 700;
+}

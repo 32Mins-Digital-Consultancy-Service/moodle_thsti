@@ -460,3 +460,6 @@ $string['privacy_sidebar_open'] = 'The current preference for the collapsible si
 // BRIC-THSTI learner reminders.
 $string['messageprovider:learnerreminder'] = 'Course progress reminders (pending activities)';
 $string['task_learnerreminders'] = 'BRIC-THSTI: send course progress reminders to learners';
+
+// BRIC-THSTI quiz review: replaces "Finish review" when another attempt is allowed.
+$string['reattempt'] = 'Re-attempt';
