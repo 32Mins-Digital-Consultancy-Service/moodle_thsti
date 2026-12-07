@@ -103,10 +103,13 @@ if ($canenter) {
     $btnlabel = 'Enrol Now';
     $btnurl = thsti_ui::url('/enrol/index.php', ['id' => $course->id]);
 } else {
-    // Registered; THSTI enrols them (no self enrolment on this course).
-    $btnlabel = 'Registration received';
+    // Registered; a teacher/admin approves them on the Participants page (enrol_thstiapproval).
+    $btnlabel = 'Approval pending';
     $btnurl = '';
 }
+// enrol_get_plugin() loads the plugin's lib.php (and returns null where the plugin is not installed).
+$approvalpending = !$canenter && $userid && enrol_get_plugin('thstiapproval')
+    && enrol_thstiapproval_plugin::is_pending($course->id, $userid);
 
 // ---------------------------------------------------------------------------
 // Course details
@@ -307,6 +310,10 @@ a.inst:hover .n { color: var(--navy); text-decoration: underline; }
                 <div class="pct"><?php echo $p; ?>% completed</div>
             <?php elseif ($isenrolled) : ?>
                 <div class="pct">You are enrolled in this course</div>
+            <?php elseif ($approvalpending) : ?>
+                <div class="pct">Your registration is awaiting approval. You will receive an email once it is approved.
+                    <a href="<?php echo s(thsti_ui::url('/course/registration.php', ['id' => $course->id])); ?>"
+                        style="text-decoration:underline">Update details</a></div>
             <?php elseif (!$canenter && thsti_coursereg::is_registered($course->id)) : ?>
                 <div class="pct">Your registration has been received<?php echo $canselfenrol ? '' : '. THSTI will confirm your enrolment'; ?>.
                     <a href="<?php echo s(thsti_ui::url('/course/registration.php', ['id' => $course->id])); ?>"

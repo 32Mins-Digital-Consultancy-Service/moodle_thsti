@@ -680,3 +680,22 @@ body.thsti-shell {
     padding: 10px 22px;
     font-weight: 700;
 }
+
+/* Participants: course registrations awaiting approval (enrol_thstiapproval = suspended enrolment).
+   Row highlighted; Moodle's "Suspended" badge reads "Approval pending". */
+#page-user-index tr:has([data-enrolinstancename="Registration approval"][data-status="Suspended"]) > td {
+    background-color: #FFF6DB !important;
+}
+#page-user-index [data-enrolinstancename="Registration approval"][data-status="Suspended"] .badge {
+    font-size: 0 !important;
+    background-color: #F59E0B !important;
+    color: #111827 !important;
+    padding: 0.3em 0.6em;
+}
+#page-user-index [data-enrolinstancename="Registration approval"][data-status="Suspended"] .badge::after {
+    content: "Approval pending";
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+#page-user-index [data-enrolinstancename="Registration approval"] .thsti-approve .icon { color: #16A34A; }
+#page-user-index [data-enrolinstancename="Registration approval"] .thsti-reject .icon { color: #DC2626; }

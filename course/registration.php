@@ -67,6 +67,11 @@ if ($form->is_cancelled()) {
     if (thsti_coursereg::self_enrol($course)) {
         redirect(new moodle_url('/course/view.php', ['id' => $course->id]));
     }
+    // No self enrolment: the learner joins the course as "Approval pending" for a teacher/admin to approve
+    // (enrol_thstiapproval, Participants page). Nothing is emailed to staff.
+    if ($approval = enrol_get_plugin('thstiapproval')) {
+        $approval->request($course, (int)$USER->id);
+    }
     redirect($overviewurl);
 }
 
