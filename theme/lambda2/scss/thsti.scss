@@ -699,3 +699,14 @@ body.thsti-shell {
 }
 #page-user-index [data-enrolinstancename="Registration approval"] .thsti-approve .icon { color: #16A34A; }
 #page-user-index [data-enrolinstancename="Registration approval"] .thsti-reject .icon { color: #DC2626; }
+
+/* Quiz navigation panel: section names (h3.mod_quiz-section-heading) inherit the theme's large h3 - keep them compact. */
+body .mod_quiz-section-heading,
+body .block_quiz_navblock .mod_quiz-section-heading,
+body #mod_quiz_navblock .mod_quiz-section-heading {
+    font-size: 0.95rem !important;
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+    margin: 14px 0 6px !important;
+    letter-spacing: 0 !important;
+}
