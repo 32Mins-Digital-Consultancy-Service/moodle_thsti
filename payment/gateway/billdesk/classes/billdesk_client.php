@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - https://moodle.org/
+// This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,60 +12,72 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace paygw_billdesk;
 
 /**
- * Minimal client for the BillDesk v1.2 (JOSE / HS256) payments API.
+ * BillDesk PG "Checkout v1.1" protocol: pipe-delimited messages signed with an
+ * upper-case HMAC-SHA256 checksum.
  *
- * Every request body is a JWS compact token signed with the merchant's HMAC secret,
- * and every successful response is a JWS that must be verified before it is trusted.
+ * Request  : MerchantID|CustomerID|NA|TxnAmount|NA|NA|NA|INR|NA|R|SecurityID|NA|NA|F|AI1..AI7|NA|Checksum
+ * Response : MerchantID|CustomerID|TxnReferenceNo|BankReferenceNo|TxnAmount|BankID|BankMerchantID|TxnType|
+ *            CurrencyName|ItemCode|SecurityType|SecurityID|SecurityPassword|TxnDate|AuthStatus|SettlementType|
+ *            AI1..AI7|ErrorStatus|ErrorDescription|Checksum
+ * Query    : 0122|MerchantID|CustomerID|yyyymmddHHMMSS|Checksum  →  0130|<response fields>|Filler6|
+ *            RefundStatus|TotalRefundAmount|LastRefundDate|LastRefundRefNo|QueryStatus|Checksum
  *
  * @package    paygw_billdesk
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class billdesk_client {
 
-    /** Standard API hosts. Confirm these against your BillDesk onboarding document. */
-    public const BASE_URLS = [
-        'uat' => 'https://uat1.billdesk.com/u2',
-        'live' => 'https://api.billdesk.com',
-    ];
+    /** Default checkout widget script. */
+    public const DEFAULT_WIDGET_URL = 'https://pgi.billdesk.com/payments-checkout-widget/src/app.bundle.js';
 
-    /** @var string Create order endpoint. */
-    public const PATH_CREATE_ORDER = '/payments/ve1_2/orders/create';
+    /** Default Online Query API endpoint. */
+    public const DEFAULT_QUERY_URL = 'https://www.billdesk.com/pgidsk/PGIQueryController';
 
-    /** @var string Retrieve transaction endpoint. */
-    public const PATH_GET_TRANSACTION = '/payments/ve1_2/transactions/get';
+    /** Number of tokens in a payment response, checksum included. */
+    public const RESPONSE_TOKENS = 26;
+
+    /** Number of tokens in a query (0130) response, checksum included. */
+    public const QUERY_TOKENS = 33;
 
     /** @var string */
     private $merchantid;
+
     /** @var string */
-    private $clientid;
+    private $securityid;
+
     /** @var string */
-    private $secretkey;
+    private $checksumkey;
+
     /** @var string */
-    private $baseurl;
+    private $widgeturl;
+
+    /** @var string */
+    private $queryurl;
 
     /**
      * Constructor.
      *
-     * @param string $merchantid BillDesk mercid.
-     * @param string $clientid BillDesk client id.
-     * @param string $secretkey HMAC secret.
-     * @param string $environment 'uat' or 'live'.
-     * @param string $baseurl Optional override for the API host.
+     * @param string $merchantid
+     * @param string $securityid
+     * @param string $checksumkey
+     * @param string $widgeturl Empty for the default.
+     * @param string $queryurl Empty for the default.
      */
-    public function __construct(string $merchantid, string $clientid, string $secretkey,
-            string $environment = 'uat', string $baseurl = '') {
-        $this->merchantid = $merchantid;
-        $this->clientid = $clientid;
-        $this->secretkey = $secretkey;
-        if ($baseurl === '') {
-            $baseurl = self::BASE_URLS[$environment] ?? self::BASE_URLS['uat'];
+    public function __construct(string $merchantid, string $securityid, string $checksumkey,
+            string $widgeturl = '', string $queryurl = '') {
+        if ($merchantid === '' || $securityid === '' || $checksumkey === '') {
+            throw new \moodle_exception('gatewaynotconfigured', 'paygw_billdesk');
         }
-        $this->baseurl = rtrim($baseurl, '/');
+        $this->merchantid = $merchantid;
+        $this->securityid = $securityid;
+        $this->checksumkey = $checksumkey;
+        $this->widgeturl = $widgeturl !== '' ? $widgeturl : self::DEFAULT_WIDGET_URL;
+        $this->queryurl = $queryurl !== '' ? $queryurl : self::DEFAULT_QUERY_URL;
     }
 
     /**
@@ -75,11 +87,8 @@ class billdesk_client {
      * @return self
      */
     public static function from_config(\stdClass $config): self {
-        if (empty($config->merchantid) || empty($config->clientid) || empty($config->secretkey)) {
-            throw new \moodle_exception('gatewaynotconfigured', 'paygw_billdesk');
-        }
-        return new self($config->merchantid, $config->clientid, $config->secretkey,
-            $config->environment ?? 'uat', trim($config->apibaseurl ?? ''));
+        return new self(trim($config->merchantid ?? ''), trim($config->securityid ?? ''),
+            trim($config->checksumkey ?? ''), trim($config->widgeturl ?? ''), trim($config->queryurl ?? ''));
     }
 
     /**
@@ -90,176 +99,171 @@ class billdesk_client {
     }
 
     /**
-     * Creates an order. The merchant id is added automatically.
-     *
-     * @param array $order Order fields (orderid, amount, order_date, currency, ru, ...).
-     * @return array Verified order response.
-     */
-    public function create_order(array $order): array {
-        return $this->call(self::PATH_CREATE_ORDER, ['mercid' => $this->merchantid] + $order);
-    }
-
-    /**
-     * Retrieves the latest transaction for a merchant order id.
-     *
-     * @param string $orderid
-     * @return array Verified transaction object.
-     */
-    public function get_transaction(string $orderid): array {
-        return $this->call(self::PATH_GET_TRANSACTION, ['mercid' => $this->merchantid, 'orderid' => $orderid]);
-    }
-
-    /**
-     * Signs a payload as a JWS compact token (HS256).
-     *
-     * @param array $payload
      * @return string
      */
-    public function sign(array $payload): string {
-        $header = ['alg' => 'HS256', 'clientid' => $this->clientid];
-        $segments = [
-            self::b64url_encode(json_encode($header, JSON_UNESCAPED_SLASHES)),
-            self::b64url_encode(json_encode($payload, JSON_UNESCAPED_SLASHES)),
-        ];
-        $segments[] = self::b64url_encode(hash_hmac('sha256', implode('.', $segments), $this->secretkey, true));
-        return implode('.', $segments);
+    public function get_widget_url(): string {
+        return $this->widgeturl;
     }
 
     /**
-     * Verifies a JWS from BillDesk and returns its payload.
+     * BillDesk checksum: HMAC-SHA256 of the message, hex, upper case.
      *
-     * @param string $jws
-     * @return array
-     */
-    public function verify(string $jws): array {
-        $parts = explode('.', trim($jws));
-        if (count($parts) !== 3) {
-            throw new \moodle_exception('invalidresponse', 'paygw_billdesk');
-        }
-        [$header64, $payload64, $signature64] = $parts;
-
-        $header = json_decode(self::b64url_decode($header64), true);
-        if (!is_array($header) || ($header['alg'] ?? '') !== 'HS256') {
-            throw new \moodle_exception('invalidsignature', 'paygw_billdesk');
-        }
-        $expected = hash_hmac('sha256', $header64 . '.' . $payload64, $this->secretkey, true);
-        if (!hash_equals($expected, self::b64url_decode($signature64))) {
-            throw new \moodle_exception('invalidsignature', 'paygw_billdesk');
-        }
-        $payload = json_decode(self::b64url_decode($payload64), true);
-        if (!is_array($payload)) {
-            throw new \moodle_exception('invalidresponse', 'paygw_billdesk');
-        }
-        return $payload;
-    }
-
-    /**
-     * Reads a JWS payload WITHOUT verifying it. Only use this to find which order (and
-     * therefore which secret) a response belongs to, then call verify().
-     *
-     * @param string $jws
-     * @return array
-     */
-    public static function decode_unverified(string $jws): array {
-        $parts = explode('.', trim($jws));
-        if (count($parts) !== 3) {
-            throw new \moodle_exception('invalidresponse', 'paygw_billdesk');
-        }
-        $payload = json_decode(self::b64url_decode($parts[1]), true);
-        if (!is_array($payload)) {
-            throw new \moodle_exception('invalidresponse', 'paygw_billdesk');
-        }
-        return $payload;
-    }
-
-    /**
-     * Finds the "redirect" link in a create-order response.
-     *
-     * @param array $order
-     * @return array Link with href, method and parameters.
-     */
-    public static function find_redirect_link(array $order): array {
-        foreach ($order['links'] ?? [] as $link) {
-            if (is_array($link) && ($link['rel'] ?? '') === 'redirect' && !empty($link['href'])) {
-                return $link;
-            }
-        }
-        throw new \moodle_exception('noredirectlink', 'paygw_billdesk');
-    }
-
-    /**
-     * Generates a unique alphanumeric merchant order id (23 characters).
-     *
+     * @param string $message
      * @return string
      */
-    public static function generate_order_id(): string {
-        return 'MDL' . date('ymdHis') . strtoupper(bin2hex(random_bytes(4)));
+    public function checksum(string $message): string {
+        return strtoupper(hash_hmac('sha256', $message, $this->checksumkey));
     }
 
     /**
-     * Sends a signed request and returns the verified response payload.
+     * Builds the signed "msg" for the checkout widget.
      *
-     * @param string $path
-     * @param array $payload
-     * @return array
+     * @param string $customerid Unique merchant order number.
+     * @param string $amount Amount in Rs.Ps format, e.g. 1500.00.
+     * @param string[] $additionalinfo Up to 7 values (AdditionalInfo1..7).
+     * @return string
      */
-    private function call(string $path, array $payload): array {
+    public function build_payment_message(string $customerid, string $amount, array $additionalinfo = []): string {
+        $info = [];
+        for ($i = 0; $i < 7; $i++) {
+            $info[] = self::clean_token($additionalinfo[$i] ?? '');
+        }
+        $tokens = array_merge(
+            [$this->merchantid, $customerid, 'NA', $amount, 'NA', 'NA', 'NA', 'INR', 'NA', 'R',
+                $this->securityid, 'NA', 'NA', 'F'],
+            $info,
+            ['NA']
+        );
+        $message = implode('|', $tokens);
+        return $message . '|' . $this->checksum($message);
+    }
+
+    /**
+     * Verifies and reads a payment response (browser callback or server-to-server).
+     *
+     * @param string $msg
+     * @return array Normalised transaction (see read_fields()).
+     */
+    public function parse_payment_response(string $msg): array {
+        $tokens = $this->verified_tokens($msg, self::RESPONSE_TOKENS);
+        return self::read_fields($tokens, 0);
+    }
+
+    /**
+     * Asks the Online Query API for the status of an order.
+     *
+     * Requires this server's public IP to be whitelisted at BillDesk.
+     *
+     * @param string $customerid
+     * @return array Normalised transaction plus refund_status.
+     */
+    public function query(string $customerid): array {
         global $CFG;
         require_once($CFG->libdir . '/filelib.php');
 
         $now = new \DateTime('now', new \DateTimeZone('Asia/Kolkata'));
-        $curl = new \curl();
-        $curl->setHeader([
-            'Content-Type: application/jose',
-            'Accept: application/jose',
-            'BD-Traceid: ' . strtoupper(bin2hex(random_bytes(16))),
-            'BD-Timestamp: ' . $now->format('YmdHis'),
-        ]);
-        $body = (string) $curl->post($this->baseurl . $path, $this->sign($payload), ['CURLOPT_TIMEOUT' => 30]);
+        $request = implode('|', ['0122', $this->merchantid, $customerid, $now->format('YmdHis')]);
+        $request .= '|' . $this->checksum($request);
 
+        $curl = new \curl();
+        $body = trim((string) $curl->post($this->queryurl, ['msg' => $request], ['CURLOPT_TIMEOUT' => 30]));
         if ($curl->get_errno()) {
             throw new \moodle_exception('apierror', 'paygw_billdesk', '', $curl->error);
         }
-        $info = $curl->get_info();
-        $httpcode = (int) ($info['http_code'] ?? 0);
-        $body = trim($body);
-        $isjws = substr_count($body, '.') === 2 && strpos($body, '{') !== 0;
-
-        if ($httpcode >= 200 && $httpcode < 300) {
-            // Successful responses must be signed; never trust an unsigned success.
-            if (!$isjws) {
-                throw new \moodle_exception('invalidresponse', 'paygw_billdesk');
-            }
-            return $this->verify($body);
+        $httpcode = (int) ($curl->get_info()['http_code'] ?? 0);
+        if ($httpcode < 200 || $httpcode >= 300) {
+            throw new \moodle_exception('apierror', 'paygw_billdesk', '', 'HTTP ' . $httpcode);
         }
 
-        // Error responses: read them for a useful message, signed or not.
-        $error = $isjws ? self::decode_unverified($body) : (json_decode($body, true) ?: []);
-        $message = $error['message'] ?? ($error['error_type'] ?? ('HTTP ' . $httpcode));
-        if (!empty($error['error_code'])) {
-            $message .= ' (' . $error['error_code'] . ')';
+        $tokens = $this->verified_tokens($body, self::QUERY_TOKENS);
+        if ($tokens[0] !== '0130') {
+            throw new \moodle_exception('invalidresponse', 'paygw_billdesk');
         }
-        throw new \moodle_exception('apierror', 'paygw_billdesk', '', $message);
+        if ($tokens[31] !== 'Y') {
+            throw new \moodle_exception('apierror', 'paygw_billdesk', '',
+                'query not processed: ' . self::readable($tokens[25]));
+        }
+        $transaction = self::read_fields($tokens, 1);
+        $transaction['refund_status'] = $tokens[27];
+        return $transaction;
     }
 
     /**
-     * @param string $data
-     * @return string
+     * Splits a message and checks its trailing checksum.
+     *
+     * @param string $msg
+     * @param int $count Expected number of tokens.
+     * @return string[]
      */
-    public static function b64url_encode(string $data): string {
-        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+    private function verified_tokens(string $msg, int $count): array {
+        $msg = trim($msg);
+        $tokens = explode('|', $msg);
+        if (count($tokens) !== $count) {
+            throw new \moodle_exception('invalidresponse', 'paygw_billdesk');
+        }
+        $received = strtoupper(trim((string) array_pop($tokens)));
+        $expected = $this->checksum(implode('|', $tokens));
+        if (!hash_equals($expected, $received)) {
+            throw new \moodle_exception('invalidsignature', 'paygw_billdesk');
+        }
+        return array_map('trim', $tokens);
     }
 
     /**
-     * @param string $data
+     * Maps response tokens to named fields.
+     *
+     * @param string[] $tokens
+     * @param int $offset 0 for a payment response, 1 for a query response (leading 0130).
+     * @return array
+     */
+    private static function read_fields(array $tokens, int $offset): array {
+        $t = function(int $i) use ($tokens, $offset): string {
+            return (string) ($tokens[$i + $offset] ?? '');
+        };
+        return [
+            'mercid' => $t(0),
+            'orderid' => $t(1),
+            'transactionid' => $t(2),
+            'bankreference' => $t(3),
+            'amount' => $t(4),
+            'txndate' => $t(13),
+            'auth_status' => $t(14),
+            'additional_info' => array_map($t, range(16, 22)),
+            'error_status' => $t(23),
+            'error_description' => self::readable($t(24)),
+            'refund_status' => 'NA',
+        ];
+    }
+
+    /**
+     * Makes a value safe to place in a pipe-delimited message.
+     *
+     * @param string $value
+     * @param int $maxlength
+     * @return string 'NA' when empty.
+     */
+    public static function clean_token(string $value, int $maxlength = 100): string {
+        $value = trim(preg_replace('/\s+/', ' ', preg_replace('/[^A-Za-z0-9@._\- ]/', '', $value)));
+        $value = substr($value, 0, $maxlength);
+        return $value === '' ? 'NA' : $value;
+    }
+
+    /**
+     * Trims an error text from BillDesk for logs and messages.
+     *
+     * @param string $text
      * @return string
      */
-    public static function b64url_decode(string $data): string {
-        $remainder = strlen($data) % 4;
-        if ($remainder) {
-            $data .= str_repeat('=', 4 - $remainder);
-        }
-        $decoded = base64_decode(strtr($data, '-_', '+/'), true);
-        return $decoded === false ? '' : $decoded;
+    private static function readable(string $text): string {
+        return substr(trim(strip_tags($text)), 0, 255);
+    }
+
+    /**
+     * Generates a unique alphanumeric order number (CustomerID), 20 characters.
+     *
+     * @return string
+     */
+    public static function generate_order_id(): string {
+        return 'LMS' . date('ymdHis') . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
     }
 }

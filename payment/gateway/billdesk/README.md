@@ -1,68 +1,60 @@
 # BillDesk payment gateway for Moodle (`paygw_billdesk`)
 
 Lets learners pay for Moodle courses (Enrolment on payment) or any other Moodle
-payable item through BillDesk, using the BillDesk v1.2 JOSE (HS256) API.
+payable item through BillDesk **PG Checkout v1.1** (pipe-delimited messages with an
+HMAC-SHA256 checksum), the integration THSTI's BillDesk merchant account uses.
 
 Requires Moodle 4.1 or later. Currency: INR only.
 
 ## How it works
 
 1. The learner clicks **Select payment type → BillDesk** in Moodle.
-2. `pay.php` creates an order with BillDesk (`/payments/ve1_2/orders/create`),
-   saves it in `paygw_billdesk`, and auto-posts the learner to BillDesk's payment page.
-3. BillDesk posts the signed `transaction_response` back to `return.php`.
-   The signature is verified, and on `auth_status = 0300` the payment is recorded
+2. `pay.php` saves an order in `paygw_billdesk` (order number = BillDesk *CustomerID*),
+   builds the signed request `msg` on the server and opens the BillDesk checkout widget
+   (`bdPayment.initialize`).
+3. BillDesk posts the signed response `msg` to `return.php` (callbackUrl). The checksum,
+   merchant id and order number are verified; on AuthStatus `0300` the payment is recorded
    and the learner is enrolled.
-4. `webhook.php` receives the same result server-to-server, in case the learner closes
-   the browser before returning.
-5. A scheduled task (every 15 minutes) calls `/payments/ve1_2/transactions/get` for
-   orders still open, so pending payments (`0002`) are completed automatically.
+4. `webhook.php` receives the same `msg` server-to-server (GET or POST), in case the learner
+   closes the browser before returning.
+5. A scheduled task (every 15 minutes) asks the Online Query API (`0122`/`0130`) about
+   orders still open, so pending (`0002`) payments are completed automatically.
 
-All three paths are locked per order, so a payment is recorded and delivered once.
-
-## Installation
-
-1. Unzip into `<moodle>/payment/gateway/billdesk`, or upload the ZIP at
-   *Site administration → Plugins → Install plugins*.
-2. Visit *Site administration → Notifications* to install.
-3. Enable it at *Site administration → Plugins → Payment gateways → Manage payment gateways*.
+All paths are locked per order, so a payment is recorded and delivered once.
 
 ## Configuration
 
-1. *Site administration → Payments → Payment accounts* → open (or create) an account
-   → **BillDesk**.
-2. Enter **Merchant ID**, **Client ID** and **Secret key** from BillDesk, choose
-   **UAT** for testing, and tick **Enable**.
-3. On the course, add the **Enrolment on payment** method, choose this payment account,
-   set the cost and set the currency to **Indian Rupee (INR)**.
+1. *Site administration → Plugins → Payment gateways → Manage payment gateways*: enable BillDesk.
+2. *Site administration → Payments → Payment accounts* → open (or create) an account → **BillDesk**:
+   enter **Merchant ID**, **Security ID** and **Checksum key**, tick **Enable**.
+3. On the course, add **Enrolment on payment**, choose the account, set the cost, currency **INR**.
 
-### Give BillDesk these URLs
+### Give BillDesk
 
-| Purpose     | URL                                                    |
-|-------------|--------------------------------------------------------|
-| Return URL  | `https://YOUR-MOODLE/payment/gateway/billdesk/return.php`  |
-| Webhook URL | `https://YOUR-MOODLE/payment/gateway/billdesk/webhook.php` |
+| What                              | Value                                                       |
+|-----------------------------------|-------------------------------------------------------------|
+| Return / callback URL             | `https://YOUR-MOODLE/payment/gateway/billdesk/return.php`   |
+| Server-to-server response URL     | `https://YOUR-MOODLE/payment/gateway/billdesk/webhook.php`  |
+| Server public IP (Query API, S2S) | the Moodle server's static public IP                        |
 
-BillDesk usually needs both whitelisted, and the webhook is registered on their side.
+BillDesk sends server-to-server responses from 210.210.24.74; allow it if a firewall is in front.
 
-### API hosts
-
-Default hosts are `https://uat1.billdesk.com/u2` (UAT) and `https://api.billdesk.com`
-(Production). If your BillDesk onboarding document lists different hosts, put the host
-in **API base URL override** without the `/payments/...` path.
+For testing, BillDesk's demo merchant is `BDSKUATY` / security id `bdskuaty` with the
+checksum key BillDesk provides.
 
 ## Order statuses (`paygw_billdesk.status`)
 
-| Status      | Meaning                                                         |
-|-------------|-----------------------------------------------------------------|
-| `created`   | Order created, learner sent to BillDesk                          |
-| `pending`   | BillDesk reported `0002`; the task keeps checking for up to 3 days |
-| `success`   | Paid (`0300`), recorded in Moodle payments, learner enrolled    |
-| `failed`    | Failed or cancelled (`0399` or any other code)                  |
-| `review`    | Paid but the amount did not match; check manually               |
-| `abandoned` | Never paid, closed after 24 hours                               |
+| Status      | Meaning                                                            |
+|-------------|--------------------------------------------------------------------|
+| `created`   | Order created, widget opened                                       |
+| `pending`   | AuthStatus `0002`; the task keeps checking for up to 3 days        |
+| `success`   | Paid (`0300`), recorded in Moodle payments, learner enrolled       |
+| `failed`    | `0399`, `0001`, `NA`, or cancelled/refunded per the Query API      |
+| `review`    | Paid but the amount did not match; check manually                  |
+| `abandoned` | Never paid, closed after 24 hours                                  |
+
+`txndate` (BillDesk TxnDate) is stored because the Refund API needs it.
 
 ## Not included yet
 
-- Refunds (`/payments/ve1_2/refunds/create`).
-- The JWE (encrypted + signed) variant of the API; this plugin uses HS256 JWS only.
+- Refunds (`PGIRefundController`, request type `0400`) – do them from the BillDesk merchant portal.

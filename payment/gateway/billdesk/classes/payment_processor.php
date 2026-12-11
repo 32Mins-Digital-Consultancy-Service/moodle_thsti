@@ -48,6 +48,9 @@ class payment_processor {
     /** BillDesk auth_status for a pending payment. */
     public const AUTH_PENDING = '0002';
 
+    /** Query API refund statuses: 0699 cancelled, 0799 refunded. */
+    public const REFUND_STATUSES = ['0699', '0799'];
+
     /**
      * Builds the API client for the payment account an order belongs to.
      *
@@ -61,38 +64,36 @@ class payment_processor {
     }
 
     /**
-     * Verifies and applies a signed transaction response (browser return or webhook).
+     * Verifies and applies a payment response "msg" (browser callback or server-to-server).
      *
-     * @param string $jws
+     * @param string $msg
      * @return \stdClass The updated order record.
      */
-    public static function process_signed_response(string $jws): \stdClass {
+    public static function process_response(string $msg): \stdClass {
         global $DB;
-        $unverified = billdesk_client::decode_unverified($jws);
-        $orderid = clean_param($unverified['orderid'] ?? '', PARAM_ALPHANUMEXT);
+
+        $tokens = explode('|', trim($msg));
+        $orderid = clean_param($tokens[1] ?? '', PARAM_ALPHANUMEXT);
         if ($orderid === '') {
             throw new \moodle_exception('invalidresponse', 'paygw_billdesk');
         }
         $record = $DB->get_record('paygw_billdesk', ['orderid' => $orderid], '*', MUST_EXIST);
         $client = self::client_for_record($record);
-        $transaction = $client->verify($jws);
-        return self::apply_transaction($record, $transaction, $client);
+        return self::apply_transaction($record, $client->parse_payment_response($msg), $client);
     }
 
     /**
-     * Asks BillDesk for the current status of an order and applies it.
+     * Asks BillDesk (Online Query API) for the current status of an order and applies it.
      *
-     * @param string $orderid
+     * @param \stdClass $record
      * @return \stdClass The updated order record.
      */
-    public static function refresh_from_api(string $orderid): \stdClass {
-        global $DB;
-        $record = $DB->get_record('paygw_billdesk', ['orderid' => $orderid], '*', MUST_EXIST);
+    public static function refresh_from_api(\stdClass $record): \stdClass {
         if ($record->status === self::STATUS_SUCCESS) {
             return $record;
         }
         $client = self::client_for_record($record);
-        return self::apply_transaction($record, $client->get_transaction($orderid), $client);
+        return self::apply_transaction($record, $client->query($record->orderid), $client);
     }
 
     /**
@@ -126,12 +127,17 @@ class payment_processor {
 
             $authstatus = (string) ($transaction['auth_status'] ?? '');
             $record->authstatus = substr($authstatus, 0, 10);
-            if (!empty($transaction['transactionid'])) {
-                $record->transactionid = substr((string) $transaction['transactionid'], 0, 64);
+            foreach (['transactionid' => 64, 'bankreference' => 64, 'txndate' => 30] as $field => $length) {
+                $value = (string) ($transaction[$field] ?? '');
+                if ($value !== '' && $value !== 'NA') {
+                    $record->$field = substr($value, 0, $length);
+                }
             }
+            $record->errordescription = substr((string) ($transaction['error_description'] ?? ''), 0, 255);
             $record->timemodified = time();
 
-            if ($authstatus === self::AUTH_SUCCESS) {
+            $refunded = in_array($transaction['refund_status'] ?? 'NA', self::REFUND_STATUSES, true);
+            if ($authstatus === self::AUTH_SUCCESS && !$refunded) {
                 if (!self::amounts_match($record->amount, $transaction['amount'] ?? null)) {
                     debugging("BillDesk order {$record->orderid}: paid amount does not match the order amount.",
                         DEBUG_NORMAL);

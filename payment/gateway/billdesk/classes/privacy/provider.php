@@ -35,8 +35,9 @@ class provider implements \core_privacy\local\metadata\provider, \core_payment\p
      */
     public static function get_metadata(collection $collection): collection {
         $collection->add_external_location_link('billdesk', [
-            'ip' => 'privacy:metadata:billdesk:ip',
-            'useragent' => 'privacy:metadata:billdesk:useragent',
+            'email' => 'privacy:metadata:billdesk:email',
+            'userid' => 'privacy:metadata:billdesk:userid',
+            'description' => 'privacy:metadata:billdesk:description',
             'amount' => 'privacy:metadata:billdesk:amount',
             'orderid' => 'privacy:metadata:billdesk:orderid',
         ], 'privacy:metadata:billdesk');

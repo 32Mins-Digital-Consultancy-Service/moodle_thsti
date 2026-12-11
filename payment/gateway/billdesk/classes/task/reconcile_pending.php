@@ -53,9 +53,7 @@ class reconcile_pending extends \core\task\scheduled_task {
 
         foreach ($records as $record) {
             try {
-                $client = payment_processor::client_for_record($record);
-                $transaction = $client->get_transaction($record->orderid);
-                $updated = payment_processor::apply_transaction($record, $transaction, $client);
+                $updated = payment_processor::refresh_from_api($record);
                 mtrace("BillDesk order {$record->orderid}: {$updated->status}");
             } catch (\Throwable $e) {
                 // An order the user never paid has no transaction at BillDesk; close it after a day.

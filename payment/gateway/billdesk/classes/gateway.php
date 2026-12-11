@@ -45,30 +45,29 @@ class gateway extends \core_payment\gateway {
         $mform->setType('merchantid', PARAM_ALPHANUMEXT);
         $mform->addHelpButton('merchantid', 'merchantid', 'paygw_billdesk');
 
-        $mform->addElement('text', 'clientid', get_string('clientid', 'paygw_billdesk'));
-        $mform->setType('clientid', PARAM_ALPHANUMEXT);
-        $mform->addHelpButton('clientid', 'clientid', 'paygw_billdesk');
+        $mform->addElement('text', 'securityid', get_string('securityid', 'paygw_billdesk'));
+        $mform->setType('securityid', PARAM_ALPHANUMEXT);
+        $mform->addHelpButton('securityid', 'securityid', 'paygw_billdesk');
 
-        $mform->addElement('passwordunmask', 'secretkey', get_string('secretkey', 'paygw_billdesk'));
-        $mform->setType('secretkey', PARAM_RAW_TRIMMED);
-        $mform->addHelpButton('secretkey', 'secretkey', 'paygw_billdesk');
+        $mform->addElement('passwordunmask', 'checksumkey', get_string('checksumkey', 'paygw_billdesk'));
+        $mform->setType('checksumkey', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('checksumkey', 'checksumkey', 'paygw_billdesk');
 
-        $environments = [
-            'uat' => get_string('environment_uat', 'paygw_billdesk'),
-            'live' => get_string('environment_live', 'paygw_billdesk'),
-        ];
-        $mform->addElement('select', 'environment', get_string('environment', 'paygw_billdesk'), $environments);
-        $mform->setDefault('environment', 'uat');
-        $mform->addHelpButton('environment', 'environment', 'paygw_billdesk');
+        $mform->addElement('static', 'billdeskurls', get_string('billdeskurls', 'paygw_billdesk'),
+            get_string('billdeskurls_desc', 'paygw_billdesk', [
+                'return' => (new \moodle_url('/payment/gateway/billdesk/return.php'))->out(false),
+                'webhook' => (new \moodle_url('/payment/gateway/billdesk/webhook.php'))->out(false),
+            ]));
 
-        $mform->addElement('text', 'itemcode', get_string('itemcode', 'paygw_billdesk'));
-        $mform->setType('itemcode', PARAM_ALPHANUMEXT);
-        $mform->setDefault('itemcode', 'DIRECT');
-        $mform->addHelpButton('itemcode', 'itemcode', 'paygw_billdesk');
+        $mform->addElement('text', 'widgeturl', get_string('widgeturl', 'paygw_billdesk'), ['size' => 70]);
+        $mform->setType('widgeturl', PARAM_URL);
+        $mform->addHelpButton('widgeturl', 'widgeturl', 'paygw_billdesk');
+        $mform->setAdvanced('widgeturl');
 
-        $mform->addElement('text', 'apibaseurl', get_string('apibaseurl', 'paygw_billdesk'));
-        $mform->setType('apibaseurl', PARAM_URL);
-        $mform->addHelpButton('apibaseurl', 'apibaseurl', 'paygw_billdesk');
+        $mform->addElement('text', 'queryurl', get_string('queryurl', 'paygw_billdesk'), ['size' => 70]);
+        $mform->setType('queryurl', PARAM_URL);
+        $mform->addHelpButton('queryurl', 'queryurl', 'paygw_billdesk');
+        $mform->setAdvanced('queryurl');
     }
 
     /**
@@ -82,7 +81,7 @@ class gateway extends \core_payment\gateway {
     public static function validate_gateway_form(\core_payment\form\account_gateway $form,
             \stdClass $data, array $files, array &$errors): void {
         if (!empty($data->enabled) &&
-                (empty($data->merchantid) || empty($data->clientid) || empty($data->secretkey))) {
+                (empty($data->merchantid) || empty($data->securityid) || empty($data->checksumkey))) {
             $errors['enabled'] = get_string('gatewaycannotbeenabled', 'payment');
         }
     }

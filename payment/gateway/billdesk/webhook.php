@@ -15,48 +15,44 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Server-to-server notification endpoint. Register this URL with BillDesk as your webhook.
+ * Server-to-server ("direct") response URL. Give this URL to BillDesk.
+ *
+ * BillDesk sends the same "msg" as the browser response, by GET or POST.
  *
  * @package    paygw_billdesk
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-// phpcs:disable moodle.Files.RequireLogin.Missing
 define('NO_MOODLE_COOKIES', true);
 
 require_once(__DIR__ . '/../../../config.php');
 
-use paygw_billdesk\billdesk_client;
 use paygw_billdesk\payment_processor;
 
-$body = trim((string) file_get_contents('php://input'));
-
-// Accept either a raw JWS body or a form-encoded transaction_response field.
-if (strpos($body, 'transaction_response=') === 0) {
-    parse_str($body, $fields);
-    $body = trim((string) ($fields['transaction_response'] ?? ''));
+$msg = optional_param('msg', '', PARAM_RAW_TRIMMED);
+if ($msg === '') {
+    // Some setups post the bare message as the request body.
+    $body = trim((string) file_get_contents('php://input'));
+    if (strpos($body, 'msg=') === 0) {
+        parse_str($body, $fields);
+        $body = trim((string) ($fields['msg'] ?? ''));
+    }
+    $msg = $body;
 }
-
-if ($body === '') {
+if ($msg === '') {
     http_response_code(400);
     die('EMPTY');
 }
 
 try {
-    $payload = billdesk_client::decode_unverified($body);
-    if (($payload['objectid'] ?? 'transaction') !== 'transaction') {
-        // Refund and other notifications are acknowledged but not handled here.
-        http_response_code(200);
-        die('IGNORED');
-    }
-    payment_processor::process_signed_response($body);
+    payment_processor::process_response($msg);
     http_response_code(200);
     echo 'OK';
 } catch (dml_missing_record_exception $e) {
     http_response_code(404);
     echo 'UNKNOWN ORDER';
 } catch (Throwable $e) {
-    debugging('BillDesk webhook failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+    debugging('BillDesk server response failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
     http_response_code(400);
     echo 'ERROR';
 }

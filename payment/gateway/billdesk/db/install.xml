@@ -8,8 +8,11 @@
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="orderid" TYPE="char" LENGTH="35" NOTNULL="true" SEQUENCE="false" COMMENT="Merchant order id sent to BillDesk"/>
-        <FIELD NAME="bdorderid" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Order id assigned by BillDesk"/>
-        <FIELD NAME="transactionid" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="BillDesk transaction id"/>
+        <FIELD NAME="bdorderid" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Not used by Checkout v1.1"/>
+        <FIELD NAME="transactionid" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="BillDesk TxnReferenceNo"/>
+        <FIELD NAME="bankreference" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="BankReferenceNo"/>
+        <FIELD NAME="txndate" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false" COMMENT="TxnDate as reported by BillDesk, needed for refunds"/>
+        <FIELD NAME="errordescription" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="ErrorDescription from BillDesk"/>
         <FIELD NAME="component" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="paymentarea" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="itemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>

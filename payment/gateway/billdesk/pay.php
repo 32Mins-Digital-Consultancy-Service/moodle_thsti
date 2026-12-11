@@ -51,7 +51,6 @@ $cost = helper::get_rounded_cost($payable->get_amount(), $currency, $surcharge);
 $amount = number_format($cost, 2, '.', '');
 
 $client = billdesk_client::from_config($config);
-
 $now = time();
 $record = (object) [
     'orderid' => billdesk_client::generate_order_id(),
@@ -68,59 +67,52 @@ $record = (object) [
 ];
 $record->id = $DB->insert_record('paygw_billdesk', $record);
 
-// BillDesk is strict about characters in additional_info, so keep it simple.
-$infotext = core_text::substr(trim(preg_replace('/[^A-Za-z0-9 .,_-]/', '', $description)), 0, 100);
-$orderdate = new DateTime('now', new DateTimeZone('Asia/Kolkata'));
+// AdditionalInfo1..4 are echoed back by BillDesk and shown in their reports.
+$msg = $client->build_payment_message($record->orderid, $amount, [
+    $USER->email,
+    'USER' . $USER->id,
+    $description,
+    $component . ' ' . $paymentarea . ' ' . $itemid,
+]);
 
-try {
-    $order = $client->create_order([
-        'orderid' => $record->orderid,
-        'amount' => $amount,
-        'order_date' => $orderdate->format('c'),
-        'currency' => '356', // ISO 4217 numeric code for INR.
-        'ru' => (new moodle_url('/payment/gateway/billdesk/return.php'))->out(false),
-        'itemcode' => !empty($config->itemcode) ? $config->itemcode : 'DIRECT',
-        'additional_info' => [
-            'additional_info1' => $infotext !== '' ? $infotext : 'NA',
-            'additional_info2' => (string) $USER->id,
-        ],
-        'device' => [
-            'init_channel' => 'internet',
-            'ip' => getremoteaddr(),
-            'user_agent' => core_useragent::get_user_agent_string() ?: 'NA',
-            'accept_header' => 'text/html',
-        ],
-    ]);
-    $link = billdesk_client::find_redirect_link($order);
-} catch (Throwable $e) {
-    $DB->update_record('paygw_billdesk', (object) [
-        'id' => $record->id,
-        'status' => payment_processor::STATUS_FAILED,
-        'timemodified' => time(),
-    ]);
-    throw $e;
-}
+$cancelurl = helper::get_success_url($component, $paymentarea, $itemid);
+$options = [
+    'msg' => $msg,
+    'options' => [
+        'enableChildWindowPosting' => true,
+        'enablePaymentRetry' => true,
+        'retry_attempt_count' => 3,
+    ],
+    'callbackUrl' => (new moodle_url('/payment/gateway/billdesk/return.php'))->out(false),
+];
 
-if (!empty($order['bdorderid'])) {
-    $DB->set_field('paygw_billdesk', 'bdorderid', substr((string) $order['bdorderid'], 0, 64), ['id' => $record->id]);
-}
-
-// Auto-submitting form to the BillDesk payment page, with a button as a fallback.
 echo $OUTPUT->header();
-echo html_writer::start_tag('form', [
-    'id' => 'paygw-billdesk-redirect',
-    'method' => strtoupper($link['method'] ?? 'POST'),
-    'action' => $link['href'],
-]);
-foreach (($link['parameters'] ?? []) as $name => $value) {
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => (string) $value]);
-}
-echo html_writer::tag('p', get_string('redirecting', 'paygw_billdesk'));
-echo html_writer::empty_tag('input', [
-    'type' => 'submit',
-    'class' => 'btn btn-primary',
-    'value' => get_string('continuetobilldesk', 'paygw_billdesk'),
-]);
-echo html_writer::end_tag('form');
-$PAGE->requires->js_init_code("document.getElementById('paygw-billdesk-redirect').submit();", true);
+echo $OUTPUT->heading(get_string('gatewayname', 'paygw_billdesk'));
+echo html_writer::tag('p', get_string('payintro', 'paygw_billdesk', (object) [
+    'amount' => $amount,
+    'orderid' => $record->orderid,
+]));
+echo html_writer::div(
+    html_writer::tag('button', get_string('paywithbilldesk', 'paygw_billdesk'),
+        ['type' => 'button', 'id' => 'paygw-billdesk-pay', 'class' => 'btn btn-primary me-2']) .
+    html_writer::link($cancelurl, get_string('cancel'), ['class' => 'btn btn-secondary']),
+    'mt-3');
+echo html_writer::tag('p', get_string('widgetnotloaded', 'paygw_billdesk'),
+    ['id' => 'paygw-billdesk-error', 'class' => 'alert alert-danger mt-3', 'hidden' => 'hidden']);
+echo html_writer::tag('script', '', ['src' => $client->get_widget_url()]);
+echo html_writer::script('(function() {
+    var config = ' . json_encode($options, JSON_UNESCAPED_SLASHES) . ';
+    var tries = 0;
+    function start() {
+        if (window.bdPayment && typeof window.bdPayment.initialize === "function") {
+            window.bdPayment.initialize(config);
+        } else if (++tries < 50) {
+            setTimeout(start, 200);
+        } else {
+            document.getElementById("paygw-billdesk-error").hidden = false;
+        }
+    }
+    document.getElementById("paygw-billdesk-pay").addEventListener("click", function() { tries = 0; start(); });
+    start();
+})();');
 echo $OUTPUT->footer();
