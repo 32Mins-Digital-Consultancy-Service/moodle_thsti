@@ -105,20 +105,41 @@ echo html_writer::script('window.paygwBilldeskDefine = window.define; window.def
 $jquery = glob($CFG->dirroot . '/lib/jquery/jquery-*.min.js');
 echo html_writer::tag('script', '', ['src' => (new moodle_url('/lib/jquery/' . basename(end($jquery))))->out(false)]);
 echo html_writer::script('window.define = window.paygwBilldeskDefine;');
+// The widget builds its BillDesk iframe as soon as it loads, and that iframe posts "readyToInitiate" when it
+// can accept a payment. bdPayment.initialize() called before that is lost and leaves BillDesk's loader
+// covering the page, so listen first and start only once the iframe is ready.
+echo html_writer::script('window.paygwBilldeskReady = false;
+window.addEventListener("message", function(e) {
+    if (e.data === "readyToInitiate" && /(^|\.)billdesk\.com$/.test(new URL(e.origin).hostname)) {
+        window.paygwBilldeskReady = true;
+    }
+});');
 echo html_writer::tag('script', '', ['src' => $client->get_widget_url()]);
 echo html_writer::script('(function() {
     var config = ' . json_encode($options, JSON_UNESCAPED_SLASHES) . ';
-    var tries = 0;
+    var button = document.getElementById("paygw-billdesk-pay");
+    var waiting = null;
     function start() {
-        if (window.bdPayment && typeof window.bdPayment.initialize === "function") {
-            window.bdPayment.initialize(config);
-        } else if (++tries < 50) {
-            setTimeout(start, 200);
-        } else {
-            document.getElementById("paygw-billdesk-error").hidden = false;
+        if (waiting) {
+            return;
         }
+        var tries = 0;
+        button.disabled = true;
+        waiting = setInterval(function() {
+            if (window.bdPayment && window.paygwBilldeskReady) {
+                clearInterval(waiting);
+                waiting = null;
+                button.disabled = false;
+                window.bdPayment.initialize(config);
+            } else if (++tries > 100) {
+                clearInterval(waiting);
+                waiting = null;
+                button.disabled = false;
+                document.getElementById("paygw-billdesk-error").hidden = false;
+            }
+        }, 150);
     }
-    document.getElementById("paygw-billdesk-pay").addEventListener("click", function() { tries = 0; start(); });
+    button.addEventListener("click", start);
     start();
 })();');
 echo $OUTPUT->footer();
