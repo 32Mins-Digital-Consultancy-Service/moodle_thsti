@@ -99,6 +99,12 @@ echo html_writer::div(
     'mt-3');
 echo html_writer::tag('p', get_string('widgetnotloaded', 'paygw_billdesk'),
     ['id' => 'paygw-billdesk-error', 'class' => 'alert alert-danger mt-3', 'hidden' => 'hidden']);
+// The BillDesk widget calls the global jQuery ($.ajax), which Moodle does not expose. Load Moodle's own
+// copy as a plain global (hiding RequireJS's define so it does not register an AMD module twice).
+echo html_writer::script('window.paygwBilldeskDefine = window.define; window.define = undefined;');
+$jquery = glob($CFG->dirroot . '/lib/jquery/jquery-*.min.js');
+echo html_writer::tag('script', '', ['src' => (new moodle_url('/lib/jquery/' . basename(end($jquery))))->out(false)]);
+echo html_writer::script('window.define = window.paygwBilldeskDefine;');
 echo html_writer::tag('script', '', ['src' => $client->get_widget_url()]);
 echo html_writer::script('(function() {
     var config = ' . json_encode($options, JSON_UNESCAPED_SLASHES) . ';
