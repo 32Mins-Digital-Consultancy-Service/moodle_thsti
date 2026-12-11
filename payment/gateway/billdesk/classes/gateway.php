@@ -53,9 +53,11 @@ class gateway extends \core_payment\gateway {
         $mform->setType('checksumkey', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('checksumkey', 'checksumkey', 'paygw_billdesk');
 
-        $mform->addElement('text', 'receiptcopy', get_string('receiptcopy', 'paygw_billdesk'), ['size' => 50]);
-        $mform->setType('receiptcopy', PARAM_RAW_TRIMMED);
-        $mform->addHelpButton('receiptcopy', 'receiptcopy', 'paygw_billdesk');
+        if (payment_processor::SEND_RECEIPTS) {
+            $mform->addElement('text', 'receiptcopy', get_string('receiptcopy', 'paygw_billdesk'), ['size' => 50]);
+            $mform->setType('receiptcopy', PARAM_RAW_TRIMMED);
+            $mform->addHelpButton('receiptcopy', 'receiptcopy', 'paygw_billdesk');
+        }
 
         $mform->addElement('static', 'billdeskurls', get_string('billdeskurls', 'paygw_billdesk'),
             get_string('billdeskurls_desc', 'paygw_billdesk', [

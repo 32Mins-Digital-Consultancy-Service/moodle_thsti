@@ -48,6 +48,9 @@ class payment_processor {
     /** BillDesk auth_status for a pending payment. */
     public const AUTH_PENDING = '0002';
 
+    /** Email a payment receipt to the learner on success. Off for now. */
+    public const SEND_RECEIPTS = false;
+
     /** Query API refund statuses: 0699 cancelled, 0799 refunded. */
     public const REFUND_STATUSES = ['0699', '0799'];
 
@@ -161,8 +164,9 @@ class payment_processor {
             }
 
             $DB->update_record('paygw_billdesk', $record);
-            if ($record->status === self::STATUS_SUCCESS) {
-                // Sent once: a finished order returns early above on any later response.
+            // Receipt emails are switched off for now (THSTI request, Dec 2026). To turn them on,
+            // set SEND_RECEIPTS to true; receipt::send() runs once per order.
+            if (self::SEND_RECEIPTS && $record->status === self::STATUS_SUCCESS) {
                 try {
                     receipt::send($record);
                 } catch (\Throwable $e) {
