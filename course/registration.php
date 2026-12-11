@@ -18,7 +18,8 @@
  * BRIC-THSTI Short Course Registration Form for one course, opened from "Register for this Course"
  * on course/course_overview.php. Saves the answers (\theme_lambda2\thsti_coursereg) and then enrols the learner
  * through the course's self enrolment if it has one; otherwise THSTI enrols them.
- * Fee & payment is not part of this yet.
+ * Paid courses (Enrolment on payment + BillDesk) go on to course/payment.php and are enrolled
+ * automatically once the payment succeeds.
  *
  * @package   core_course
  * @copyright 2026 32Mins Digital Consultancy Services
@@ -64,6 +65,10 @@ if ($form->is_cancelled()) {
     redirect($overviewurl);
 } else if ($data = $form->get_data()) {
     thsti_coursereg::save($data, $course);
+    if (thsti_coursereg::fee_instance($course)) {
+        // Paid course: pay to enrol, no approval step.
+        redirect(new moodle_url('/course/payment.php', ['id' => $course->id]));
+    }
     if (thsti_coursereg::self_enrol($course)) {
         redirect(new moodle_url('/course/view.php', ['id' => $course->id]));
     }

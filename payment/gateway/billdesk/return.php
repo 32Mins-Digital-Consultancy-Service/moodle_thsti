@@ -69,6 +69,9 @@ if (in_array($record->status, [payment_processor::STATUS_CREATED, payment_proces
 }
 
 $url = helper::get_success_url($record->component, $record->paymentarea, (int) $record->itemid);
+if ($record->status !== payment_processor::STATUS_SUCCESS) {
+    $url = payment_processor::retry_url($record->component, $record->paymentarea, (int) $record->itemid);
+}
 switch ($record->status) {
     case payment_processor::STATUS_SUCCESS:
         redirect($url, get_string('paymentsuccessful', 'paygw_billdesk'), 0, notification::NOTIFY_SUCCESS);

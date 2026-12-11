@@ -92,6 +92,10 @@ foreach (enrol_get_instances($course->id, true) as $instance) {
     }
 }
 
+$feeinstance = $canenter ? null : thsti_coursereg::fee_instance($course);
+$feetext = $feeinstance ? thsti_coursereg::fee_text($feeinstance) : '';
+$paymentdue = $feeinstance && $userid && thsti_coursereg::is_registered($course->id);
+
 if ($canenter) {
     $btnlabel = ($percent !== null && $percent >= 100) ? 'Review Course' : (($percent ?? 0) > 0 ? 'Continue Learning' : 'Start Learning');
     $btnurl = thsti_ui::url('/course/view.php', ['id' => $course->id]);
@@ -99,6 +103,10 @@ if ($canenter) {
     // Learners fill in the Short Course Registration Form first (course/registration.php).
     $btnlabel = 'Register for this Course';
     $btnurl = thsti_ui::url('/course/registration.php', ['id' => $course->id]);
+} else if ($feeinstance) {
+    // Paid course: enrolled automatically once the payment succeeds.
+    $btnlabel = 'Pay ' . $feetext . ' & Enrol';
+    $btnurl = thsti_ui::url('/course/payment.php', ['id' => $course->id]);
 } else if ($canselfenrol) {
     $btnlabel = 'Enrol Now';
     $btnurl = thsti_ui::url('/enrol/index.php', ['id' => $course->id]);
@@ -108,7 +116,7 @@ if ($canenter) {
     $btnurl = '';
 }
 // enrol_get_plugin() loads the plugin's lib.php (and returns null where the plugin is not installed).
-$approvalpending = !$canenter && $userid && enrol_get_plugin('thstiapproval')
+$approvalpending = !$canenter && !$feeinstance && $userid && enrol_get_plugin('thstiapproval')
     && enrol_thstiapproval_plugin::is_pending($course->id, $userid);
 
 // ---------------------------------------------------------------------------
@@ -310,6 +318,13 @@ a.inst:hover .n { color: var(--navy); text-decoration: underline; }
                 <div class="pct"><?php echo $p; ?>% completed</div>
             <?php elseif ($isenrolled) : ?>
                 <div class="pct">You are enrolled in this course</div>
+            <?php elseif ($paymentdue) : ?>
+                <div class="pct">Your registration is complete. Pay the course fee of <?php echo s($feetext); ?> to get access &mdash;
+                    you are enrolled automatically once the payment succeeds.
+                    <a href="<?php echo s(thsti_ui::url('/course/registration.php', ['id' => $course->id])); ?>"
+                        style="text-decoration:underline">Update details</a></div>
+            <?php elseif ($feeinstance) : ?>
+                <div class="pct">Course fee: <?php echo s($feetext); ?></div>
             <?php elseif ($approvalpending) : ?>
                 <div class="pct">Your registration is awaiting approval. You will receive an email once it is approved.
                     <a href="<?php echo s(thsti_ui::url('/course/registration.php', ['id' => $course->id])); ?>"

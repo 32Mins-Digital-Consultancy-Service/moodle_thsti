@@ -75,7 +75,7 @@ $msg = $client->build_payment_message($record->orderid, $amount, [
     $component . ' ' . $paymentarea . ' ' . $itemid,
 ]);
 
-$cancelurl = helper::get_success_url($component, $paymentarea, $itemid);
+$cancelurl = payment_processor::retry_url($component, $paymentarea, $itemid);
 $options = [
     'msg' => $msg,
     'options' => [

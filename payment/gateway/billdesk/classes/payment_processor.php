@@ -168,6 +168,26 @@ class payment_processor {
     }
 
     /**
+     * Where to send the learner when a payment is cancelled or did not succeed: the BRIC-THSTI
+     * course payment page for course fees, otherwise the item's own page.
+     *
+     * @param string $component
+     * @param string $paymentarea
+     * @param int $itemid
+     * @return \moodle_url
+     */
+    public static function retry_url(string $component, string $paymentarea, int $itemid): \moodle_url {
+        global $CFG, $DB;
+        if ($component === 'enrol_fee' && file_exists($CFG->dirroot . '/course/payment.php')) {
+            $courseid = $DB->get_field('enrol', 'courseid', ['id' => $itemid]);
+            if ($courseid) {
+                return new \moodle_url('/course/payment.php', ['id' => $courseid]);
+            }
+        }
+        return helper::get_success_url($component, $paymentarea, $itemid);
+    }
+
+    /**
      * Compares the stored amount with the amount BillDesk reports.
      *
      * @param string $expected

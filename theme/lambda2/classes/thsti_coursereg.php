@@ -236,9 +236,45 @@ class thsti_coursereg {
     }
 
     /**
-     * Enrols the current user through the course's self enrolment, if it has one that needs no key.
+     * The course's "Enrolment on payment" instance, if it is open now, has a fee and a payment
+     * account with at least one enabled gateway (e.g. BillDesk). Such courses are paid courses:
+     * the learner is enrolled automatically once the payment succeeds, with no approval step.
      *
-     * @return bool true if the user is now enrolled
+     * @param stdClass $course
+     * @return stdClass|null enrol_fee instance
+     */
+    public static function fee_instance(stdClass $course): ?stdClass {
+        $now = time();
+        foreach (enrol_get_instances($course->id, true) as $instance) {
+            if ($instance->enrol !== 'fee' || (float)$instance->cost <= 0 || empty($instance->customint1)) {
+                continue;
+            }
+            if ((!empty($instance->enrolstartdate) && $instance->enrolstartdate > $now)
+                    || (!empty($instance->enrolenddate) && $instance->enrolenddate < $now)) {
+                continue;
+            }
+            if (\core_payment\helper::get_available_gateways('enrol_fee', 'fee', (int)$instance->id)) {
+                return $instance;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The course fee as text, e.g. "₹1,500.00".
+     *
+     * @param stdClass $instance enrol_fee instance.
+     * @return string
+     */
+    public static function fee_text(stdClass $instance): string {
+        return \core_payment\helper::get_cost_as_string((float)$instance->cost, $instance->currency);
+    }
+
+    /**
+     * Enrols the current user through the course's self enrolment (no key), if it has one.
+     *
+     * @param stdClass $course
+     * @return bool True when enrolled.
      */
     public static function self_enrol(stdClass $course): bool {
         foreach (enrol_get_instances($course->id, true) as $instance) {
