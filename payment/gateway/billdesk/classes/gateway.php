@@ -53,6 +53,10 @@ class gateway extends \core_payment\gateway {
         $mform->setType('checksumkey', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('checksumkey', 'checksumkey', 'paygw_billdesk');
 
+        $mform->addElement('text', 'receiptcopy', get_string('receiptcopy', 'paygw_billdesk'), ['size' => 50]);
+        $mform->setType('receiptcopy', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('receiptcopy', 'receiptcopy', 'paygw_billdesk');
+
         $mform->addElement('static', 'billdeskurls', get_string('billdeskurls', 'paygw_billdesk'),
             get_string('billdeskurls_desc', 'paygw_billdesk', [
                 'return' => (new \moodle_url('/payment/gateway/billdesk/return.php'))->out(false),
@@ -83,6 +87,12 @@ class gateway extends \core_payment\gateway {
         if (!empty($data->enabled) &&
                 (empty($data->merchantid) || empty($data->securityid) || empty($data->checksumkey))) {
             $errors['enabled'] = get_string('gatewaycannotbeenabled', 'payment');
+        }
+        foreach (preg_split('/[\s,;]+/', (string) ($data->receiptcopy ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $email) {
+            if (!validate_email($email)) {
+                $errors['receiptcopy'] = get_string('invalidemail');
+                break;
+            }
         }
     }
 }

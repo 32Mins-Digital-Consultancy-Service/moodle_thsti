@@ -24,7 +24,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'paygw_billdesk';
-$plugin->version   = 2026121100;
+$plugin->version   = 2026121101;
 $plugin->requires  = 2022112800; // Moodle 4.1 LTS or later.
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.2.0 (Checkout v1.1)';
+$plugin->release   = '0.3.0 (Checkout v1.1)';

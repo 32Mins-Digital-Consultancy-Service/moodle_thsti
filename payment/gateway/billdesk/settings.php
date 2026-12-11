@@ -26,3 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 if ($ADMIN->fulltree) {
     \core_payment\helper::add_common_gateway_settings($settings, 'paygw_billdesk');
 }
+
+// Payments report (Site administration > Reports > BillDesk payments).
+$ADMIN->add('reports', new admin_externalpage('paygw_billdesk_report', get_string('report', 'paygw_billdesk'),
+    new moodle_url('/payment/gateway/billdesk/report.php'), 'moodle/payment:viewpayments'));

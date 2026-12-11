@@ -161,6 +161,15 @@ class payment_processor {
             }
 
             $DB->update_record('paygw_billdesk', $record);
+            if ($record->status === self::STATUS_SUCCESS) {
+                // Sent once: a finished order returns early above on any later response.
+                try {
+                    receipt::send($record);
+                } catch (\Throwable $e) {
+                    debugging("BillDesk order {$record->orderid}: receipt email failed: " . $e->getMessage(),
+                        DEBUG_NORMAL);
+                }
+            }
             return $record;
         } finally {
             $lock->release();
