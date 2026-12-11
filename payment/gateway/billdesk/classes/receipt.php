@@ -38,7 +38,9 @@ class receipt {
         if ($record->component === 'enrol_fee') {
             $courseid = $DB->get_field('enrol', 'courseid', ['id' => $record->itemid]);
             if ($courseid && ($course = $DB->get_record('course', ['id' => $courseid]))) {
-                return [format_string($course->fullname, true, ['context' => \context_course::instance($course->id)]),
+                // Plain text; escape it where it goes into HTML.
+                return [format_string($course->fullname, true,
+                        ['context' => \context_course::instance($course->id), 'escape' => false]),
                     new \moodle_url('/course/view.php', ['id' => $course->id])];
             }
         }
@@ -72,7 +74,8 @@ class receipt {
             'site' => format_string($SITE->fullname),
         ];
         $subject = get_string('receiptsubject', 'paygw_billdesk', $a);
-        $html = get_string('receipthtml', 'paygw_billdesk', $a);
+        $ahtml = (object) array_map('s', (array) $a);
+        $html = get_string('receipthtml', 'paygw_billdesk', $ahtml);
         $text = html_to_text($html);
         $from = \core_user::get_noreply_user();
 
@@ -81,7 +84,7 @@ class receipt {
         // Copy for THSTI (accounts/finance), if set on the payment account.
         $config = (object) helper::get_gateway_configuration($record->component, $record->paymentarea,
             (int) $record->itemid, 'billdesk');
-        $copyhtml = get_string('receiptcopyhtml', 'paygw_billdesk', $a) . $html;
+        $copyhtml = get_string('receiptcopyhtml', 'paygw_billdesk', $ahtml) . $html;
         foreach (preg_split('/[\s,;]+/', (string) ($config->receiptcopy ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $email) {
             if (!validate_email($email)) {
                 continue;

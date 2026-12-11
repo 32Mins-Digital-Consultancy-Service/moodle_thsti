@@ -144,11 +144,12 @@ if (!$records) {
     $table->attributes['class'] = 'generaltable table-sm';
     $table->head = array_merge($headers, ['']);
     foreach ($records as $r) {
-        $cells = $row($r);
+        $raw = $row($r);
+        $cells = array_map('s', $raw);
         if ($r->email !== null) {
-            $cells[2] = html_writer::link(new moodle_url('/user/profile.php', ['id' => $r->userid]), s($cells[2]));
+            $cells[2] = html_writer::link(new moodle_url('/user/profile.php', ['id' => $r->userid]), s($raw[2]));
         }
-        $cells[6] = html_writer::span(s($cells[6]), 'badge ' . ($badges[$r->status] ?? 'bg-secondary'));
+        $cells[6] = html_writer::span(s($raw[6]), 'badge ' . ($badges[$r->status] ?? 'bg-secondary'));
         $action = '';
         if ($r->status !== payment_processor::STATUS_SUCCESS) {
             $action = html_writer::link(new moodle_url($baseurl, ['check' => $r->orderid, 'sesskey' => sesskey()]),
